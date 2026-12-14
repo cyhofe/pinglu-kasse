@@ -30,6 +30,7 @@ Off-the-shelf POS apps need accounts, internet or new devices. This app is one s
 | Bar (cash) | Shows the order and the total. Tap the notes/coins received, the app shows the change. |
 | TWINT | Shows the order, the TWINT number in big digits and the message the guest must enter (default **PINGLU**). |
 | Trinkgeld | Tips go into the till and are tracked automatically. Cash: "Rest = Trinkgeld" books the change as tip (or +1/+2). TWINT: +1/+2/+5 raises the amount the guest pays. Shown separately in the Abrechnung and CSV, never mixed into drink revenue. |
+| Bargeld (💰) | Start money entered at setup. "Geld einlegen" / "Geld entnehmen" with a note. The header always shows how much cash should be in the till, turns red when it's too much (take money to the bank) and yellow when change runs low. Limits in ⚙. |
 | Several Kassen | At the first start each device asks for its name (Kasse 1, 2, …), TWINT number, TWINT message and number of cups received. ⚙ changes it. |
 | Saving | Every sale is stored on the device immediately. Survives sleep mode, closing the app, empty battery and restart. |
 | Abrechnung | Number of sales, cash, TWINT, total, depot, units per drink, **cup balance** (received, handed out, taken back, still with guests, should be in stock), list of all sales with Storno. |
@@ -45,7 +46,7 @@ Off-the-shelf POS apps need accounts, internet or new devices. This app is one s
   - `app.appcache` is the older *AppCache* for iOS 9 to 11.2.
 - **Storage**: the browser's `localStorage` on each device (sales, open order, settings). Devices do not talk to each other.
 - **Home screen**: `manifest.webmanifest` and the icons make it look like a normal app when added to the home screen.
-- **Tests**: `tests/app.test.js` drives the real app in a headless Chromium browser with [Playwright](https://playwright.dev) and checks prices, depot, cash/TWINT, tips, report, export, saving, offline mode and closing a Kasse (58 checks). GitHub Actions runs them on every push.
+- **Tests**: `tests/app.test.js` drives the real app in a headless Chromium browser with [Playwright](https://playwright.dev) and checks prices, depot, cash/TWINT, tips, report, export, saving, offline mode and closing a Kasse (68 checks). GitHub Actions runs them on every push.
 - Built with Claude (Anthropic) in December 2026, from the bar's price list (`Preisliste Iglu`), the drink order and the team meeting notes.
 
 ## Use it on an iPad
@@ -53,7 +54,7 @@ Off-the-shelf POS apps need accounts, internet or new devices. This app is one s
 1. Connect the iPad to the internet once (e.g. phone hotspot).
 2. Open the app address in **Safari**.
 3. Tap **Share → Add to Home Screen**, then open it from the home screen once.
-4. Fill in the setup (Kasse name, TWINT number, cups received).
+4. Fill in the setup (Kasse name, TWINT number, cups received, start money).
 5. Turn off the internet. The app keeps working.
 6. Recommended: **Settings → Display & Brightness → Auto-Lock → Never**.
 

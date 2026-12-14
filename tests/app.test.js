@@ -16,10 +16,11 @@ function ok(cond, msg) { if (cond) { passed++; console.log("  ✓ " + msg); } el
 function eq(a, b, msg) { ok(a === b, msg + (a === b ? "" : "  (got " + JSON.stringify(a) + ", expected " + JSON.stringify(b) + ")")); }
 const num = (s) => parseFloat(String(s).replace("−", "-").replace(/[^0-9.\-]/g, ""));
 
-async function setup(page, name, twint, cups) {
+async function setup(page, name, twint, cups, float) {
   await page.fill("#inKasse", name);
   await page.fill("#inTwint", twint || "079 000 00 00");
   if (cups) await page.fill("#inCups", String(cups));
+  if (float) await page.fill("#inFloat", String(float));
   await page.click("#setupOk");
 }
 const drink = (page, name) => page.click('.drink:has-text("' + name + '")');
@@ -52,7 +53,8 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     page.on("dialog", (d) => d.accept(d.type() === "prompt" ? promptAnswer : undefined));
     await page.goto(URL);
     ok(await page.isVisible("#mSetup"), "setup screen appears on first start");
-    await setup(page, "Kasse 1", "079 111 22 33", 100);
+    await setup(page, "Kasse 1", "079 111 22 33", 100, 200);
+    eq(await page.textContent("#drawerAmt"), "200.00", "drawer starts with the float 200.00");
     eq(await page.textContent("#kname"), "Kasse 1", "Kasse name is shown in the header");
 
     // ---------- layout ----------
@@ -144,6 +146,31 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     await page.click("#btnCupsAdd");
     ok(/Becher erhalten[^\n]*\s+150/.test(await page.innerText("#repBody")), "cup delivery +50 is added");
 
+    // cash drawer: 200 float + 15 cash sales + 1 tip = 216
+    eq(await page.textContent("#drawerAmt"), "216.00", "drawer = float 200 + cash 15 + tip 1");
+    await page.click('[data-close="mReport"]');
+    promptAnswer = "300";
+    await page.click("#btnDrawer"); await page.click("#btnCashIn");
+    eq(await page.textContent("#drawerAmt"), "516.00", "adding 300 change money");
+    promptAnswer = "1400";
+    await page.click("#btnCashOut");
+    eq(await page.textContent("#drawerAmt"), "-884.00", "taking out more than there is shows negative");
+    promptAnswer = "-1";
+    promptAnswer = "1400";
+    await page.click("#btnCashIn");            // undo by adding back
+    eq(await page.textContent("#drawerAmt"), "516.00", "adding back 1400");
+    ok((await page.getAttribute("#btnDrawer", "class")) === "", "no warning between low and high");
+    promptAnswer = "1000";
+    await page.click("#btnCashIn");
+    ok((await page.getAttribute("#btnDrawer", "class")) === "warnHigh", "warning when cash is 1500 or more");
+    ok((await page.textContent("#drWarn")).indexOf("Bank") >= 0, "warning text says to take money to the bank");
+    promptAnswer = "1450";
+    await page.click("#btnCashOut");
+    ok((await page.getAttribute("#btnDrawer", "class")) === "warnLow", "warning when cash is below 100");
+    promptAnswer = "";
+    await page.click('[data-close="mDrawer"]');
+    await page.click("#btnReport");
+
     // storno
     await page.click("#btnShowSales");
     await page.click('#salesList button:has-text("Stornieren")'); // newest first = depot return
@@ -157,6 +184,7 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     ok(csv.indexOf("Kasse 1;1;") >= 0 && csv.indexOf("Depot Becher") >= 0, "CSV contains sales and depot rows");
     ok(csv.indexOf(";ja") >= 0, "CSV marks storno rows");
     ok(csv.indexOf("Trinkgeld") >= 0, "CSV contains tip rows");
+    ok(csv.indexOf("Startgeld") >= 0 && csv.indexOf("Geld entnommen") >= 0, "CSV contains float and cash movements");
 
     // ---------- persistence ----------
     console.log("Persistence and offline");

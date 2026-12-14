@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 – 2026-12-14
+- Cash drawer (💰 in the header): start money at setup, "Geld einlegen" / "Geld entnehmen" with note, live amount that should be in the till.
+- Warnings when the till has too much cash (take money to the bank) or too little (refill change). Limits set in ⚙ (default 1500 / 100).
+- Drawer in the Abrechnung and in the CSV (Startgeld, Geld eingelegt, Geld entnommen).
+
 ## 1.3.0 – 2026-12-14
 - Tips (Trinkgeld): on cash "Rest = Trinkgeld" books the change as tip, +1/+2 buttons; on TWINT +1/+2/+5 raises the amount to pay.
 - Abrechnung shows revenue without tips, tips cash / TWINT, cash that should be in the till and TWINT received. Tips are in the CSV.
