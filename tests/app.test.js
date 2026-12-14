@@ -285,6 +285,16 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     eq(await total(page), 7, "tapping a drink works on a phone");
     const fitsM = await page.evaluate(() => { const d = document.getElementById("drinks"); return d.scrollHeight <= d.clientHeight + 2; });
     ok(fitsM, "all drinks fit on a phone screen (iPhone size)");
+    await page.tap("#btnClear");
+    const h0 = await page.evaluate(() => document.querySelector(".drink").offsetHeight);
+    for (const n of [0, 2, 4, 6, 8, 10, 12, 14]) await page.tap('.drink[data-i="' + n + '"]');
+    const h1 = await page.evaluate(() => document.querySelector(".drink").offsetHeight);
+    eq(h1, h0, "drink buttons keep their size when the order list grows");
+    const vis = await page.evaluate(() => { const L = document.getElementById("lines"), el = document.getElementById("ln14");
+      return el.offsetTop >= L.scrollTop && el.offsetTop + el.offsetHeight <= L.scrollTop + L.clientHeight + 1; });
+    ok(vis, "newest drink is visible at the bottom of the order list");
+    const lastLine = await page.evaluate(() => { const ls = document.querySelectorAll("#lines .line:not(.depot)"); return ls[ls.length - 1].id; });
+    eq(lastLine, "ln14", "order list is in tap order (newest last)");
     await ctx.close();
 
     eq(errors.length, 0, "no JavaScript errors" + (errors.length ? ": " + errors.join(" | ") : ""));

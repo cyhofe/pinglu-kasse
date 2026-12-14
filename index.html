@@ -126,7 +126,7 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
 #cart { width: 360px; background: #fff;
   display: -webkit-box; display: -webkit-flex; display: flex;
   -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; }
-#lines { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 10px; }
+#lines { position: relative; -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 10px; }
 .line { display: -webkit-box; display: -webkit-flex; display: flex;
   -webkit-box-align: center; -webkit-align-items: center; align-items: center;
   border-bottom: 1px solid #eee; padding: 6px 0; font-size: 17px; }
@@ -145,6 +145,7 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
 #cupret .depbtn.minus { background: #f2a900; }
 .line .q { width: 30px; text-align: center; font-weight: bold; }
 .line.ret { color: #b25e00; }
+.line.flash { background: #fff3a8; -webkit-transition: background .2s; transition: background .2s; }
 #cupret .cnt { width: 40px; text-align: center; font-size: 20px; font-weight: bold; }
 
 #sum { padding: 10px; border-top: 2px solid #0b2545; }
@@ -213,7 +214,7 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
 @media (max-width: 600px) {
   #main { -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; }
   #cart { width: auto; -webkit-box-flex: 0; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
-  #lines { max-height: 21vh; min-height: 64px; padding: 2px 8px; }
+  #lines { height: 22vh; min-height: 96px; padding: 2px 8px; -webkit-box-flex: 0; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
   .line { font-size: 15px; padding: 3px 0; }
   .line button { width: 34px; height: 34px; font-size: 18px; }
   .line .q { width: 24px; }
@@ -389,7 +390,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var KEY_CFG = "pinglu_cfg_v1";
   var KEY_CART = "pinglu_cart_v1";
   var KEY_MOVES = "pinglu_moves_v1";
-  var APP_VERSION = "1.10.0";
+  var APP_VERSION = "1.11.0";
 
   function $(id) { return document.getElementById(id); }
   /* 0791234567 / +41791234567 -> 079 123 45 67 */
@@ -415,7 +416,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var sales = load(KEY_SALES, []);
   if (!(sales instanceof Array)) sales = [];
   var cart = load(KEY_CART, null);
-  if (!cart || typeof cart.items !== "object" || typeof cart.ret !== "number") cart = { items: {}, ret: 0, extra: 0 };
+  if (!cart || typeof cart.items !== "object" || typeof cart.ret !== "number") cart = { items: {}, ret: 0, extra: 0, order: [] };
   if (typeof cart.extra !== "number") cart.extra = 0;
   for (var ck in cart.items) if (cart.items.hasOwnProperty(ck) && !DRINKS[+ck]) delete cart.items[ck];
   var cashGiven = 0, lastLines = "", tip = 0, lastDH = 0;
@@ -474,15 +475,25 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   window.addEventListener("resize", function () { setTimeout(layoutDrinks, 50); }, false);
   window.addEventListener("orientationchange", function () { setTimeout(layoutDrinks, 300); }, false);
 
+  var flashKey = null, scrollEnd = false;
+  /* keep the order list in tap order: newest drink at the bottom */
+  function syncOrder() {
+    if (!(cart.order instanceof Array)) cart.order = [];
+    var seen = {}, o = [], k, i;
+    for (i = 0; i < cart.order.length; i++) { k = String(cart.order[i]); if (cart.items[k] > 0 && !seen[k]) { seen[k] = 1; o.push(k); } }
+    for (k in cart.items) if (cart.items.hasOwnProperty(k) && cart.items[k] > 0 && !seen[k]) { seen[k] = 1; o.push(k); }
+    cart.order = o;
+  }
   function renderCart() {
     var html = "", k, d, q, c = calc(), any = false;
     for (var i = 0; i < DRINKS.length; i++) {
       var badge = $("n" + i); q = cart.items[i] || 0;
       if (badge) { badge.style.display = q ? "block" : "none"; badge.innerHTML = q; }
     }
-    for (k in cart.items) { if (cart.items.hasOwnProperty(k)) {
+    syncOrder();
+    for (var oi = 0; oi < cart.order.length; oi++) { k = cart.order[oi]; {
       d = drinkById(+k); q = cart.items[k]; if (!d || !q) continue; any = true;
-      html += '<div class="line"><button data-dec="' + k + '">−</button><span class="q">' + q + '</span><button data-inc="' + k + '">+</button><span class="nm">' + esc(d.icon || "") + " " + esc(d.name) + '</span><span class="am">' + fmt(d.price * q) + '</span></div>';
+      html += '<div class="line" id="ln' + k + '"><button data-dec="' + k + '">−</button><span class="q">' + q + '</span><button data-inc="' + k + '">+</button><span class="nm">' + esc(d.icon || "") + " " + esc(d.name) + '</span><span class="am">' + fmt(d.price * q) + '</span></div>';
     } }
     if (c.cups) html += '<div class="line depot"><span class="q">' + c.cups + '</span><span class="nm">× ♻️ Depot à ' + fmt(DEPOT) + '</span><span class="am">' + fmt(c.depOut) + '</span></div>';
     if (cart.ret) html += '<div class="line depot ret"><span class="q">' + cart.ret + '</span><span class="nm">× ♻️ Depot zurück à ' + fmt(DEPOT) + '</span><span class="am">−' + fmt(c.depIn) + '</span></div>';
@@ -494,6 +505,13 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     $("btnCash").disabled = empty; $("btnTwint").disabled = empty || c.total <= 0;
     $("btnCash").innerHTML = c.total < 0 ? "Auszahlen" : "Bar";
     save(KEY_CART, cart);
+    if (flashKey !== null) {
+      var el = $("ln" + flashKey), L = $("lines");
+      if (el) { el.className += " flash"; setTimeout(function () { el.className = el.className.replace(" flash", ""); }, 450); }
+      if (scrollEnd) L.scrollTop = L.scrollHeight;
+      else if (el && (el.offsetTop < L.scrollTop || el.offsetTop + el.offsetHeight > L.scrollTop + L.clientHeight)) L.scrollTop = el.offsetTop - 4;
+      flashKey = null; scrollEnd = false;
+    } else if (scrollEnd) { $("lines").scrollTop = $("lines").scrollHeight; scrollEnd = false; }
     if (window.innerWidth <= 600) { var hh = $("drinks").clientHeight; if (hh !== lastDH) { lastDH = hh; layoutDrinks(); } }
   }
 
@@ -501,20 +519,20 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     var t = e.target; while (t && t !== this && !t.getAttribute("data-i")) t = t.parentNode;
     if (!t || t === this) return;
     var i = t.getAttribute("data-i");
-    cart.items[i] = (cart.items[i] || 0) + 1; renderCart();
+    cart.items[i] = (cart.items[i] || 0) + 1; flashKey = String(i); scrollEnd = true; renderCart();
   });
   tap($("lines"), function (e) {
     var g = e.target.getAttribute ? e.target : null; if (!g) return;
     var k = g.getAttribute("data-dec"), k2 = g.getAttribute("data-inc");
-    if (k2 !== null && k2 !== undefined) { cart.items[k2] = (cart.items[k2] || 0) + 1; renderCart(); return; }
+    if (k2 !== null && k2 !== undefined) { cart.items[k2] = (cart.items[k2] || 0) + 1; flashKey = k2; renderCart(); return; }
     if (k === null || k === undefined) return;
-    cart.items[k]--; if (cart.items[k] <= 0) delete cart.items[k]; renderCart();
+    cart.items[k]--; if (cart.items[k] <= 0) delete cart.items[k]; else flashKey = k; renderCart();
   });
   /* + Depot: extra cup (or undo a return).  − Depot: cup returned (or undo an extra cup). */
-  tap($("depPlus"), function () { if (cart.ret > 0) cart.ret--; else cart.extra++; renderCart(); });
-  tap($("depMinus"), function () { if (cart.extra > 0) cart.extra--; else cart.ret++; renderCart(); });
+  tap($("depPlus"), function () { scrollEnd = true; if (cart.ret > 0) cart.ret--; else cart.extra++; renderCart(); });
+  tap($("depMinus"), function () { scrollEnd = true; if (cart.extra > 0) cart.extra--; else cart.ret++; renderCart(); });
   $("depPlus").innerHTML = "+ Depot " + fmt(DEPOT); $("depMinus").innerHTML = "− Depot " + fmt(DEPOT);
-  tap($("btnClear"), function () { cart = { items: {}, ret: 0, extra: 0 }; renderCart(); });
+  tap($("btnClear"), function () { cart = { items: {}, ret: 0, extra: 0, order: [] }; renderCart(); });
 
   /* ---------- modals ---------- */
   function open(id) { $(id).className = "modal on"; }
@@ -587,7 +605,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
       drinks: c.drinks, depOut: c.depOut, depIn: c.depIn, total: c.total, tip: c.total < 0 ? 0 : tip, given: method === "bar" ? cashGiven : null, void: false
     });
     save(KEY_SALES, sales);
-    cart = { items: {}, ret: 0, extra: 0 }; renderCart();
+    cart = { items: {}, ret: 0, extra: 0, order: [] }; renderCart();
     toast("Gespeichert ✓ Bon " + nr);
     var dt = renderDrawer().total, ds = drawerState(dt);
     if (ds === "high" && method === "bar") setTimeout(function () { toast("⚠️ Viel Bargeld: " + fmt(dt) + " – Geld entnehmen"); }, 1700);
@@ -627,7 +645,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   /* wipe everything of the test Kasse (no archive) */
   function wipeTest() {
     sales = []; save(KEY_SALES, sales); moves = []; save(KEY_MOVES, moves);
-    cart = { items: {}, ret: 0, extra: 0 }; renderCart();
+    cart = { items: {}, ret: 0, extra: 0, order: [] }; renderCart();
   }
   tap($("btnEndTest"), function () {
     if (!confirm("Test beenden? Alle Test-Verkäufe werden gelöscht und du richtest die echte Kasse ein.")) return;
@@ -808,7 +826,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
       for (var i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k && k.indexOf("pinglu_") === 0) ks.push(k); }
       for (i = 0; i < ks.length; i++) localStorage.removeItem(ks[i]);
     } catch (e) {}
-    sales = []; moves = []; cfg = null; cart = { items: {}, ret: 0, extra: 0 };
+    sales = []; moves = []; cfg = null; cart = { items: {}, ret: 0, extra: 0, order: [] };
     renderCart(); renderDrawer(); showTest(); close("mReport"); $("kname").innerHTML = "";
     toast("Alles gelöscht"); openSetup(true);
   });
@@ -879,7 +897,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     if (!confirm("Kasse \"" + (cfg ? cfg.kasse : "") + "\" schliessen?\n\nHast du die Verkäufe exportiert? Sie werden im Gerät archiviert und die Kasse startet danach bei 0.")) return;
     try { if (sales.length || moves.length) localStorage.setItem("pinglu_archiv_" + Date.now(), JSON.stringify({ cfg: cfg, sales: sales, moves: moves })); } catch (e) {}
     sales = []; save(KEY_SALES, sales); moves = []; save(KEY_MOVES, moves);
-    cart = { items: {}, ret: 0, extra: 0 }; renderCart();
+    cart = { items: {}, ret: 0, extra: 0, order: [] }; renderCart();
     if (cfg) { cfg.closed = true; save(KEY_CFG, cfg); }
     close("mReport"); toast("Kasse geschlossen"); openSetup(true);
   });

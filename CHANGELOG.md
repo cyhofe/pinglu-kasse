@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0 – 2026-12-14
+- Order list has a fixed size on phones: drink buttons never shrink while ordering.
+- Order list in tap order; after each tap it scrolls to the newest drink and highlights the changed line.
+
 ## 1.10.0 – 2026-12-14
 - Hint bar "Als App speichern" when opened in a normal browser tab (iPhone/iPad: steps via Teilen; Android: Installieren button). Hidden when opened from the home screen; can be closed.
 - Phone header shows "Kasse · Name" in full.
