@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.0 – 2026-12-14
+- Test-Kasse: switch at setup. Striped banner "TEST-KASSE", sales marked TEST in the CSV. "Test beenden" deletes all test data (not archived) and opens setup for the real Kasse.
+
 ## 1.6.0 – 2026-12-14
 - New drink: Fröschli (Grüene + Pfefferminztee, heiss), 7.– + Depot. Group "Kafi" renamed "Heiss".
 - More distinct colours per group.
