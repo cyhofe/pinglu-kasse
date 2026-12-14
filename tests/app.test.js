@@ -16,8 +16,9 @@ function ok(cond, msg) { if (cond) { passed++; console.log("  ✓ " + msg); } el
 function eq(a, b, msg) { ok(a === b, msg + (a === b ? "" : "  (got " + JSON.stringify(a) + ", expected " + JSON.stringify(b) + ")")); }
 const num = (s) => parseFloat(String(s).replace("−", "-").replace(/[^0-9.\-]/g, ""));
 
-async function setup(page, name, twint, cups, float) {
+async function setup(page, name, twint, cups, float, person) {
   await page.fill("#inKasse", name);
+  await page.fill("#inPerson", person || "Anna");
   await page.fill("#inTwint", twint || "079 000 00 00");
   if (cups) await page.fill("#inCups", String(cups));
   if (float) await page.fill("#inFloat", String(float));
@@ -53,9 +54,11 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     page.on("dialog", (d) => d.accept(d.type() === "prompt" ? promptAnswer : undefined));
     await page.goto(URL);
     ok(await page.isVisible("#mSetup"), "setup screen appears on first start");
+    await page.fill("#inKasse", "Kasse 1"); await page.click("#setupOk");
+    ok(await page.isVisible("#mSetup"), "setup refuses to save without a name");
     await setup(page, "Kasse 1", "079 111 22 33", 100, 200);
     eq(await page.textContent("#drawerAmt"), "200.00", "drawer starts with the float 200.00");
-    eq(await page.textContent("#kname"), "Kasse 1", "Kasse name is shown in the header");
+    eq(await page.textContent("#kname"), "Kasse 1 · Anna", "Kasse name and person are shown in the header");
 
     // ---------- layout ----------
     console.log("Layout");
@@ -187,9 +190,11 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     // ---------- export ----------
     console.log("Export");
     const csv = await page.evaluate(() => { document.getElementById("btnExport").click(); return document.getElementById("exportText").value; });
-    ok(csv.split("\n")[0].indexOf("Kasse;Bon;Datum") === 0, "CSV has a header row");
-    ok(csv.indexOf("Kasse 1;1;") >= 0 && csv.indexOf("Depot Becher") >= 0, "CSV contains sales and depot rows");
+    ok(csv.split("\n")[0].indexOf("Kasse;Name;Bon;Datum") === 0, "CSV has a header row with Kasse and Name");
+    ok(csv.indexOf("Kasse 1;Anna;1;") >= 0 && csv.indexOf("Depot Becher") >= 0, "CSV contains sales and depot rows");
     ok(csv.indexOf(";ja") >= 0, "CSV marks storno rows");
+    ok(csv.split("\n").slice(1).every((l) => /^[^;]+;Anna;/.test(l)), "every CSV row has Kasse and Name");
+    ok((await page.getAttribute("#mailLink", "href")).indexOf("PINGLU_Kasse1_Anna_") >= 0, "export file name contains Kasse and Name");
     ok(csv.indexOf("Trinkgeld") >= 0, "CSV contains tip rows");
     ok(csv.indexOf("Startgeld") >= 0 && csv.indexOf("Geld entnommen") >= 0, "CSV contains float and cash movements");
 
@@ -203,7 +208,7 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     ok(await page.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)), "service worker active");
     await ctx.setOffline(true);
     await page.reload();
-    eq(await page.textContent("#kname"), "Kasse 1", "app loads without internet");
+    eq(await page.textContent("#kname"), "Kasse 1 · Anna", "app loads without internet");
     await page.click("#btnReport");
     ok(/Anzahl Verkäufe\s+2/.test(await page.innerText("#repBody")), "sales are still there offline");
 

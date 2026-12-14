@@ -314,6 +314,8 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
     <div class="kpick" id="kpick"></div>
     <input id="inKasse" placeholder="z.B. Kasse 1" style="margin-top:6px">
   </div>
+  <div class="field"><label><b>Dein Name</b> (wer bedient diese Kasse, Pflicht)</label>
+    <input id="inPerson" placeholder="z.B. Roman"></div>
   <div class="field"><label>TWINT Telefonnummer</label>
     <input id="inTwint" type="tel" placeholder="079 123 45 67"></div>
   <div class="field"><label>Name zur TWINT Nummer (optional)</label>
@@ -384,7 +386,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var KEY_CFG = "pinglu_cfg_v1";
   var KEY_CART = "pinglu_cart_v1";
   var KEY_MOVES = "pinglu_moves_v1";
-  var APP_VERSION = "1.8.0";
+  var APP_VERSION = "1.9.0";
 
   function $(id) { return document.getElementById(id); }
   /* 0791234567 / +41791234567 -> 079 123 45 67 */
@@ -577,7 +579,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     }
     var nr = 1; for (var i = 0; i < sales.length; i++) if (sales[i].nr >= nr) nr = sales[i].nr + 1;
     sales.push({
-      nr: nr, ts: now.getTime(), kasse: cfg ? (cfg.test ? "TEST " : "") + cfg.kasse : "", method: method, test: !!(cfg && cfg.test),
+      nr: nr, ts: now.getTime(), kasse: cfg ? (cfg.test ? "TEST " : "") + cfg.kasse : "", person: cfg ? cfg.person || "" : "", method: method, test: !!(cfg && cfg.test),
       items: items, cupsOut: c.cups, cupsIn: cart.ret, depot: DEPOT,
       drinks: c.drinks, depOut: c.depOut, depIn: c.depIn, total: c.total, tip: c.total < 0 ? 0 : tip, given: method === "bar" ? cashGiven : null, void: false
     });
@@ -595,6 +597,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     var h = ""; for (var i = 1; i <= 8; i++) h += '<button data-k="Kasse ' + i + '">Kasse ' + i + '</button>';
     $("kpick").innerHTML = h;
     $("inKasse").value = cfg ? cfg.kasse : "";
+    $("inPerson").value = cfg && cfg.person ? cfg.person : "";
     $("inTwint").value = cfg ? cfg.twint : "";
     $("inTwName").value = cfg ? (cfg.twName || "") : "";
     $("inTwMsg").value = cfg && cfg.twMsg ? cfg.twMsg : "PINGLU";
@@ -636,6 +639,8 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   tap($("setupOk"), function () {
     var k = $("inKasse").value.replace(/^\s+|\s+$/g, "");
     if (!k) { alert("Bitte Kasse wählen."); return; }
+    var person = $("inPerson").value.replace(/^\s+|\s+$/g, "");
+    if (!person) { alert("Bitte deinen Namen eingeben."); $("inPerson").focus(); return; }
     var wasTest = !!(cfg && !cfg.closed && cfg.test);
     if (testOn && !wasTest && cfg && !cfg.closed && sales.length) { alert("Diese Kasse hat schon echte Verkäufe. Zuerst Abrechnung → Kasse schliessen, dann Test-Kasse wählen."); return; }
     if (!testOn && wasTest) {
@@ -643,12 +648,12 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
       wipeTest(); cfg.closed = true;
     }
     var keep = cfg && cfg.closed === false ? cfg.opened : null;
-    cfg = { kasse: k, twint: $("inTwint").value.replace(/^\s+|\s+$/g, ""), twName: $("inTwName").value.replace(/^\s+|\s+$/g, ""),
+    cfg = { kasse: k, person: person, twint: $("inTwint").value.replace(/^\s+|\s+$/g, ""), twName: $("inTwName").value.replace(/^\s+|\s+$/g, ""),
       twMsg: $("inTwMsg").value.replace(/^\s+|\s+$/g, "") || "PINGLU", opened: keep || Date.now(), closed: false,
       cupsStart: Math.max(0, parseInt($("inCups").value, 10) || 0), cupsAdded: keep && cfg && cfg.cupsAdded ? cfg.cupsAdded : 0,
       float: Math.max(0, parseFloat($("inFloat").value) || 0),
       high: parseFloat($("inHigh").value) || 1500, low: parseFloat($("inLow").value) || 100, test: testOn };
-    save(KEY_CFG, cfg); $("kname").innerHTML = esc(k); close("mSetup"); renderDrawer(); renderCart(); showTest();
+    save(KEY_CFG, cfg); $("kname").innerHTML = esc(k + " · " + person); close("mSetup"); renderDrawer(); renderCart(); showTest();
   });
   tap($("btnSettings"), function () { openSetup(false); });
 
@@ -682,7 +687,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     if (!perOrder.length) h += '<tr><td style="color:#999">Noch keine Verkäufe</td></tr>';
     h += '</table>';
     $("repBody").innerHTML = h;
-    $("repKasse").innerHTML = esc(cfg ? cfg.kasse : "") + (cfg && cfg.test ? " · 🧪 TEST" : "");
+    $("repKasse").innerHTML = esc(cfg ? cfg.kasse + (cfg.person ? " · " + cfg.person : "") : "") + (cfg && cfg.test ? " · 🧪 TEST" : "");
   }
   /* ---------- cash drawer ---------- */
   function drawer() {
@@ -735,7 +740,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     var a = parseFloat(String(prompt(sign > 0 ? "Wie viel Geld legst du ein? (CHF)" : "Wie viel Geld nimmst du heraus? (CHF)", "") || "").replace(",", "."));
     if (!a || a <= 0) return;
     var note = prompt(sign > 0 ? "Notiz (optional, z.B. Wechselgeld von Cyrill)" : "Notiz (optional, z.B. zur Bank, an Roman)", "") || "";
-    moves.push({ ts: Date.now(), amount: sign * Math.round(a * 100) / 100, note: note, kasse: cfg ? cfg.kasse : "" });
+    moves.push({ ts: Date.now(), amount: sign * Math.round(a * 100) / 100, note: note, kasse: cfg ? cfg.kasse : "", person: cfg ? cfg.person || "" : "" });
     save(KEY_MOVES, moves); openDrawer();
   }
   tap($("btnDrawer"), openDrawer);
@@ -767,7 +772,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
       for (j = 0; j < s.items.length; j++) desc.push(s.items[j].qty + "× " + s.items[j].name);
       if (s.cupsOut) desc.push(s.cupsOut + "× Depot");
       if (s.cupsIn) desc.push(s.cupsIn + "× Depot zurück");
-      h += '<div class="sale' + (s.void ? " void" : "") + '"><span class="t"><span class="hd"><b>#' + s.nr + '</b> ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
+      h += '<div class="sale' + (s.void ? " void" : "") + '"><span class="t"><span class="hd"><b>#' + s.nr + '</b> ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + (s.person ? ' <span style="color:#666;font-size:14px">' + esc(s.person) + '</span>' : '') +
         ' <span class="badge ' + (s.method === "twint" ? 'tw">TWINT' : 'bar">Bar') + '</span> <b>' + fmt(s.total) + '</b>' + (s.tip ? ' <span style="color:#2f8a4c">+ ' + fmt(s.tip) + ' Tr.</span>' : '') +
         (s.void ? ' <span class="badge st">STORNIERT</span>' : '') + '</span><div class="it">' + esc(desc.join(", ")) + '</div></span>' +
         '<button data-v="' + i + '">' + (s.void ? "↩ Zurück" : "Storno") + '</button></div>';
@@ -807,11 +812,12 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
 
   /* ---------- export ---------- */
   function csv() {
-    var rows = [["Kasse", "Bon", "Datum", "Zeit", "Zahlart", "Artikel", "Menge", "Einzelpreis", "Betrag", "Storniert"]];
+    var P = cfg ? cfg.person || "" : "";
+    var rows = [["Kasse", "Name", "Bon", "Datum", "Zeit", "Zahlart", "Artikel", "Menge", "Einzelpreis", "Betrag", "Storniert"]];
     for (var i = 0; i < sales.length; i++) {
       var s = sales[i], d = new Date(s.ts);
       var dt = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), tm = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
-      var base = [s.kasse, s.nr, dt, tm, s.method === "twint" ? "TWINT" : "Bar"];
+      var base = [s.kasse, s.person || "", s.nr, dt, tm, s.method === "twint" ? "TWINT" : "Bar"];
       var st = s.void ? "ja" : "";
       for (var j = 0; j < s.items.length; j++) rows.push(base.concat([s.items[j].name, s.items[j].qty, fmt(s.items[j].price), fmt(s.items[j].qty * s.items[j].price), st]));
       if (s.tip) rows.push(base.concat(["Trinkgeld", 1, fmt(s.tip), fmt(s.tip), st]));
@@ -820,13 +826,13 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     }
     for (var mi = 0; mi < moves.length; mi++) {
       var m = moves[mi], md = new Date(m.ts);
-      rows.push([m.kasse || (cfg ? cfg.kasse : ""), "", md.getFullYear() + "-" + pad(md.getMonth() + 1) + "-" + pad(md.getDate()),
+      rows.push([m.kasse || (cfg ? cfg.kasse : ""), m.person || P, "", md.getFullYear() + "-" + pad(md.getMonth() + 1) + "-" + pad(md.getDate()),
         pad(md.getHours()) + ":" + pad(md.getMinutes()) + ":" + pad(md.getSeconds()), "Kasse",
         (m.amount > 0 ? "Geld eingelegt" : "Geld entnommen") + (m.note ? " (" + m.note + ")" : ""), 1, fmt(m.amount), fmt(m.amount), ""]);
     }
-    if (cfg && cfg.float) rows.splice(1, 0, [cfg.kasse, "", "", "", "Kasse", "Startgeld", 1, fmt(cfg.float), fmt(cfg.float), ""]);
+    if (cfg && cfg.float) rows.splice(1, 0, [cfg.kasse, P, "", "", "", "Kasse", "Startgeld", 1, fmt(cfg.float), fmt(cfg.float), ""]);
     var cupsGot = cfg ? (cfg.cupsStart || 0) + (cfg.cupsAdded || 0) : 0;
-    if (cupsGot) rows.splice(1, 0, [cfg.kasse, "", "", "", "Info", "Becher erhalten", cupsGot, "", "", ""]);
+    if (cupsGot) rows.splice(1, 0, [cfg.kasse, P, "", "", "", "Info", "Becher erhalten", cupsGot, "", "", ""]);
     var out = [];
     for (var r = 0; r < rows.length; r++) {
       var cells = [];
@@ -837,7 +843,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   }
   function fileName() {
     var d = new Date();
-    return "PINGLU_" + (cfg && cfg.test ? "TEST_" : "") + (cfg ? cfg.kasse : "Kasse").replace(/[^A-Za-z0-9]+/g, "") + "_" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + ".csv";
+    return "PINGLU_" + (cfg && cfg.test ? "TEST_" : "") + (cfg ? cfg.kasse : "Kasse").replace(/[^A-Za-z0-9]+/g, "") + "_" + (cfg && cfg.person ? cfg.person : "").replace(/[^A-Za-z0-9äöüÄÖÜ]+/g, "") + "_" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + ".csv";
   }
   function fallback(text) {
     $("exportText").value = text;
@@ -892,7 +898,8 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
 
   /* ---------- start ---------- */
   renderDrinks(); renderCart(); renderDrawer();
-  if (cfg && !cfg.closed) { $("kname").innerHTML = esc(cfg.kasse); showTest(); } else openSetup(true);
+  if (cfg && !cfg.closed && !cfg.person) openSetup(false); /* older setups: ask for the name */
+  if (cfg && !cfg.closed) { $("kname").innerHTML = esc(cfg.kasse + (cfg.person ? " · " + cfg.person : "")); showTest(); } else openSetup(true);
 })();
 </script>
 </body>

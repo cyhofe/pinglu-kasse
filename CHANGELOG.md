@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0 – 2026-12-14
+- Person name (who runs the Kasse) is required at setup, changeable in ⚙ for shift changes.
+- Shown in the header, Abrechnung and sales list; stored on every sale; CSV has a "Name" column on every row; file name PINGLU_<Kasse>_<Name>_<date>.csv.
+
 ## 1.8.0 – 2026-12-14
 - 🧾 Verkäufe: own screen (header button and in Abrechnung) with all sales, Bar/TWINT badge, items, total, Storno and undo. Storno'd sales stay visible, marked STORNIERT, not counted.
 - 🔒 Reset in the Abrechnung: with security code deletes everything on the device (sales, archives, cash movements, settings).
