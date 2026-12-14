@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 – 2026-12-14
+- 🧾 Verkäufe: own screen (header button and in Abrechnung) with all sales, Bar/TWINT badge, items, total, Storno and undo. Storno'd sales stay visible, marked STORNIERT, not counted.
+- 🔒 Reset in the Abrechnung: with security code deletes everything on the device (sales, archives, cash movements, settings).
+- CSV: row "Becher erhalten" per Kasse for combining several Kassen.
+
 ## 1.7.0 – 2026-12-14
 - Test-Kasse: switch at setup. Striped banner "TEST-KASSE", sales marked TEST in the CSV. "Test beenden" deletes all test data (not archived) and opens setup for the real Kasse.
 

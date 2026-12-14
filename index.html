@@ -191,10 +191,15 @@ table.rep { width: 100%; border-collapse: collapse; font-size: 16px; margin: 8px
 table.rep td { padding: 6px 4px; border-bottom: 1px solid #eee; }
 table.rep td.r { text-align: right; font-variant-numeric: tabular-nums; }
 table.rep tr.tot td { font-weight: bold; border-top: 2px solid #333; }
-.sale { border-bottom: 1px solid #eee; padding: 6px 0; font-size: 15px; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
+.sale { border-bottom: 1px solid #ddd; padding: 8px 0; font-size: 16px; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; }
 .sale .t { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; }
 .sale.void .t { text-decoration: line-through; color: #999; }
-.sale button { padding: 8px 10px; font-size: 14px; background: #e4e8ee; }
+.sale button { padding: 0 12px; height: 46px; font-size: 15px; background: #f3d6d6; margin-left: 8px; white-space: nowrap; }
+.sale.void button { background: #d5ead8; }
+.sale .hd { font-size: 17px; }
+.sale .it { color: #444; font-size: 15px; margin-top: 2px; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 13px; font-weight: bold; color: #fff; vertical-align: middle; }
+.badge.bar { background: #2f8a4c; } .badge.tw { background: #111; } .badge.st { background: #b23a3a; }
 textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: text; user-select: text; }
 #toast { position: fixed; left: 50%; bottom: 30px; -webkit-transform: translateX(-50%); transform: translateX(-50%);
   background: #2f8a4c; color: #fff; padding: 14px 24px; border-radius: 30px; font-size: 20px; display: none; z-index: 20; }
@@ -248,6 +253,7 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
   <div id="top">
     <div class="title">🐧 PINGLU <small id="kname"></small><small class="motto">lächeln und trinken, Männer!</small></div>
     <button id="btnDrawer">💰 <span id="drawerAmt">0.00</span></button>
+    <button id="btnSales"><span class="lg">🧾 Verkäufe</span><span class="sm">🧾</span></button>
     <button id="btnReport"><span class="lg">Abrechnung</span><span class="sm">📊</span></button>
     <button id="btnSettings">⚙</button>
   </div>
@@ -338,24 +344,33 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
   <div id="drMoves"></div>
 </div></div>
 
+<!-- Verkäufe -->
+<div class="modal" id="mSales"><div class="box">
+  <button class="x" data-close="mSales">✕</button>
+  <h2>Verkäufe <span id="salesInfo" style="font-weight:normal;color:#666;font-size:16px"></span></h2>
+  <div id="salesList"></div>
+</div></div>
+
 <!-- Abrechnung -->
 <div class="modal" id="mReport"><div class="box">
   <button class="x" data-close="mReport">✕</button>
   <h2>Abrechnung <span id="repKasse" style="font-weight:normal;color:#666"></span></h2>
+  <button class="secbtn" id="btnShowSales" style="margin:0 0 8px;background:#d7e6f5;font-weight:bold">🧾 Liste aller Verkäufe (Storno)</button>
   <div id="repBody"></div>
   <button class="okbtn" id="btnExport" style="background:#1f6fb2">Exportieren (CSV / Excel)</button>
   <div style="font-size:15px;color:#555;margin-top:8px;line-height:1.4">Geht <b>ohne Internet</b>. Auf dem iPad öffnet sich das Teilen-Menü:
     <b>«In Dateien sichern» → «Auf meinem iPad»</b> (Ordner frei wählbar) oder <b>AirDrop</b> an ein Handy/Mac.
     Ältere iPads: Datei landet in «Downloads» oder der Text erscheint unten zum Kopieren.
     Die Verkäufe bleiben zusätzlich immer im Gerät gespeichert.</div>
-  <button class="secbtn" id="btnShowSales">Alle Verkäufe anzeigen / stornieren</button>
-  <div id="salesList" style="display:none"></div>
+
   <div id="exportFallback" style="display:none">
     <p>Falls keine Datei erschienen ist: Text kopieren (in Notizen einfügen) oder per Mail senden (Mail geht raus, sobald Internet da ist):</p>
     <textarea id="exportText" readonly></textarea>
     <a id="mailLink" class="secbtn" style="display:block;text-align:center;line-height:54px;text-decoration:none;color:#000;border-radius:10px">Per E-Mail senden</a>
   </div>
   <button class="secbtn danger" id="btnReset" style="margin-top:24px">Kasse schliessen…</button>
+  <button class="secbtn" id="btnWipe" style="margin-top:16px;background:#333;color:#fff">🔒 Reset: alles löschen (Code nötig)</button>
+  <div style="font-size:13px;color:#888;margin-top:6px">Löscht auf diesem Gerät alle Verkäufe, Archive, Kassenbewegungen und Einstellungen.</div>
   <div style="font-size:13px;color:#888;margin-top:6px">Schliesst diese Kasse (Verkäufe werden im Gerät archiviert) und öffnet eine neue. Vorher exportieren!</div>
 </div></div>
 
@@ -369,7 +384,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var KEY_CFG = "pinglu_cfg_v1";
   var KEY_CART = "pinglu_cart_v1";
   var KEY_MOVES = "pinglu_moves_v1";
-  var APP_VERSION = "1.7.0";
+  var APP_VERSION = "1.8.0";
 
   function $(id) { return document.getElementById(id); }
   /* 0791234567 / +41791234567 -> 079 123 45 67 */
@@ -745,27 +760,50 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     cfg.cupsAdded = (cfg.cupsAdded || 0) + n; save(KEY_CFG, cfg); renderReport();
   });
   function renderSales() {
-    var h = "", s, d, desc, j;
+    var h = "", s, d, desc, j, nOk = 0, nVoid = 0;
     for (var i = sales.length - 1; i >= 0; i--) {
       s = sales[i]; d = new Date(s.ts); desc = [];
+      if (s.void) nVoid++; else nOk++;
       for (j = 0; j < s.items.length; j++) desc.push(s.items[j].qty + "× " + s.items[j].name);
-      if (s.cupsIn) desc.push(s.cupsIn + " Depot zurück");
-      h += '<div class="sale' + (s.void ? " void" : "") + '"><span class="t"><b>#' + s.nr + '</b> ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
-        ' · ' + (s.method === "twint" ? "TWINT" : "Bar") + ' · <b>' + fmt(s.total) + '</b>' + (s.tip ? ' + ' + fmt(s.tip) + ' Trinkgeld' : '') + '<br>' + esc(desc.join(", ")) + '</span>' +
-        '<button data-v="' + i + '">' + (s.void ? "Wiederherstellen" : "Stornieren") + '</button></div>';
+      if (s.cupsOut) desc.push(s.cupsOut + "× Depot");
+      if (s.cupsIn) desc.push(s.cupsIn + "× Depot zurück");
+      h += '<div class="sale' + (s.void ? " void" : "") + '"><span class="t"><span class="hd"><b>#' + s.nr + '</b> ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
+        ' <span class="badge ' + (s.method === "twint" ? 'tw">TWINT' : 'bar">Bar') + '</span> <b>' + fmt(s.total) + '</b>' + (s.tip ? ' <span style="color:#2f8a4c">+ ' + fmt(s.tip) + ' Tr.</span>' : '') +
+        (s.void ? ' <span class="badge st">STORNIERT</span>' : '') + '</span><div class="it">' + esc(desc.join(", ")) + '</div></span>' +
+        '<button data-v="' + i + '">' + (s.void ? "↩ Zurück" : "Storno") + '</button></div>';
     }
-    $("salesList").innerHTML = h || '<p style="color:#999">Keine Verkäufe</p>';
+    $("salesList").innerHTML = h || '<p style="color:#999">Noch keine Verkäufe</p>';
+    $("salesInfo").innerHTML = nOk + " gültig" + (nVoid ? " · " + nVoid + " storniert" : "");
   }
   tap($("salesList"), function (e) {
     var i = e.target.getAttribute && e.target.getAttribute("data-v"); if (i === null) return;
     var s = sales[+i]; if (!s) return;
     if (!s.void && !confirm("Bon #" + s.nr + " (" + fmt(s.total) + ") stornieren?")) return;
+    if (s.void && !confirm("Storno von Bon #" + s.nr + " rückgängig machen?")) return;
     s.void = !s.void; save(KEY_SALES, sales); renderSales(); renderReport(); renderDrawer();
   });
-  tap($("btnShowSales"), function () {
-    var l = $("salesList"); if (l.style.display === "none") { renderSales(); l.style.display = "block"; } else l.style.display = "none";
+  function openSales() { renderSales(); open("mSales"); }
+  tap($("btnShowSales"), function () { close("mReport"); openSales(); });
+  tap($("btnSales"), openSales);
+  tap($("btnReport"), function () { renderReport(); $("exportFallback").style.display = "none"; open("mReport"); });
+
+  /* ---------- full reset with code (guards against accidental taps; not real security) ---------- */
+  var RESET_HASH = 123917; /* hash of the reset code */
+  function codeHash(t) { var h = 7; t = String(t); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 1000003; return h; }
+  tap($("btnWipe"), function () {
+    var c = prompt("Sicherheitscode eingeben, um ALLES auf diesem Gerät zu löschen:", "");
+    if (c === null) return;
+    if (codeHash(c.replace(/\s/g, "")) !== RESET_HASH) { alert("Falscher Code. Nichts gelöscht."); return; }
+    if (!confirm("Wirklich alles löschen? Verkäufe, Archive, Kassenbewegungen und Einstellungen dieses Geräts.")) return;
+    try {
+      var ks = [], k;
+      for (var i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k && k.indexOf("pinglu_") === 0) ks.push(k); }
+      for (i = 0; i < ks.length; i++) localStorage.removeItem(ks[i]);
+    } catch (e) {}
+    sales = []; moves = []; cfg = null; cart = { items: {}, ret: 0, extra: 0 };
+    renderCart(); renderDrawer(); showTest(); close("mReport"); $("kname").innerHTML = "";
+    toast("Alles gelöscht"); openSetup(true);
   });
-  tap($("btnReport"), function () { renderReport(); $("salesList").style.display = "none"; $("exportFallback").style.display = "none"; open("mReport"); });
 
   /* ---------- export ---------- */
   function csv() {
@@ -787,6 +825,8 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
         (m.amount > 0 ? "Geld eingelegt" : "Geld entnommen") + (m.note ? " (" + m.note + ")" : ""), 1, fmt(m.amount), fmt(m.amount), ""]);
     }
     if (cfg && cfg.float) rows.splice(1, 0, [cfg.kasse, "", "", "", "Kasse", "Startgeld", 1, fmt(cfg.float), fmt(cfg.float), ""]);
+    var cupsGot = cfg ? (cfg.cupsStart || 0) + (cfg.cupsAdded || 0) : 0;
+    if (cupsGot) rows.splice(1, 0, [cfg.kasse, "", "", "", "Info", "Becher erhalten", cupsGot, "", "", ""]);
     var out = [];
     for (var r = 0; r < rows.length; r++) {
       var cells = [];

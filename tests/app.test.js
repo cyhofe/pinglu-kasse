@@ -176,7 +176,11 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
 
     // storno
     await page.click("#btnShowSales");
-    await page.click('#salesList button:has-text("Stornieren")'); // newest first = depot return
+    ok(await page.isVisible("#mSales"), "sales list opens from the Abrechnung");
+    await page.click('#salesList button:has-text("Storno")'); // newest first = depot return
+    ok((await page.textContent("#salesList")).indexOf("STORNIERT") >= 0, "storno'd sale is marked STORNIERT");
+    await page.click('[data-close="mSales"]');
+    await page.click("#btnReport");
     const rep2 = await page.innerText("#repBody");
     ok(/Bar\s+19\.00/.test(rep2), "storno of the payout brings cash back to 19.00");
 
@@ -244,6 +248,22 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     ok(/Anzahl Verkäufe\s+0/.test(await page.innerText("#repBody")), "test sales are wiped, real Kasse starts at 0");
     const arch = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf("pinglu_archiv_") === 0).length);
     eq(arch, 0, "test sales are not archived");
+    await ctx.close();
+
+    console.log("Reset with code");
+    ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+    page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) => d.accept(d.type() === "prompt" ? promptAnswer : undefined));
+    await page.goto(URL); await setup(page, "Kasse 9");
+    await drink(page, "Bier"); await page.click("#btnCash"); await page.click("#cashOk");
+    await page.click("#btnReport");
+    promptAnswer = "1234"; await page.click("#btnWipe");
+    ok(/Anzahl Verkäufe\s+1/.test(await page.innerText("#repBody")), "wrong code deletes nothing");
+    promptAnswer = "6312"; await page.click("#btnWipe");
+    ok(await page.isVisible("#mSetup"), "correct code wipes everything and opens setup");
+    const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf("pinglu_") === 0 && k !== "pinglu_cart_v1").length);
+    eq(left, 0, "no sales, archives or settings left on the device");
+    promptAnswer = "";
     await ctx.close();
 
     console.log("Smartphone");

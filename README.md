@@ -36,6 +36,8 @@ Off-the-shelf POS apps need accounts, internet or new devices. This app is one s
 | Abrechnung | Number of sales, cash, TWINT, total, depot, units per drink, **cup balance** (received, handed out, taken back, still with guests, should be in stock), list of all sales with Storno. |
 | Export | CSV file (opens in Excel) via the share menu: Save to Files, AirDrop, mail. Works offline. |
 | Test-Kasse | Switch at setup for practice. Striped banner, CSV marked TEST. "Test beenden" deletes all test data and starts the real Kasse. |
+| Verkäufe 🧾 | List of all sales with Storno / undo. Storno'd sales stay visible and are not counted. |
+| Reset 🔒 | In the Abrechnung. Asks for a security code, then deletes everything on that device. Guards against accidental taps only (the code is checked in the browser). |
 | Kasse schliessen | Archives the sales on the device and starts a new empty Kasse. |
 | Old devices | Plain ES5 JavaScript, no framework. Tested to parse as ES5, so it runs on iOS 9 (first iPad mini) and newer. |
 
@@ -47,7 +49,7 @@ Off-the-shelf POS apps need accounts, internet or new devices. This app is one s
   - `app.appcache` is the older *AppCache* for iOS 9 to 11.2.
 - **Storage**: the browser's `localStorage` on each device (sales, open order, settings). Devices do not talk to each other.
 - **Home screen**: `manifest.webmanifest` and the icons make it look like a normal app when added to the home screen.
-- **Tests**: `tests/app.test.js` drives the real app in a headless Chromium browser with [Playwright](https://playwright.dev) and checks prices, depot, cash/TWINT, tips, report, export, saving, offline mode and closing a Kasse (79 checks). GitHub Actions runs them on every push.
+- **Tests**: `tests/app.test.js` drives the real app in a headless Chromium browser with [Playwright](https://playwright.dev) and checks prices, depot, cash/TWINT, tips, report, export, saving, offline mode and closing a Kasse (84 checks). GitHub Actions runs them on every push.
 - Built with Claude (Anthropic) in December 2026, from the bar's price list (`Preisliste Iglu`), the drink order and the team meeting notes.
 
 ## Test link
