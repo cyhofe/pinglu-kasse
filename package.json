@@ -1,0 +1,14 @@
+{
+  "name": "pinglu-kasse",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Offline cashier web app for the PINGLU bar at the Zuger Chesslete",
+  "scripts": {
+    "test": "node tests/app.test.js",
+    "start": "node -e \"require('./tests/server')('.', 8000).then(function(){console.log('http://localhost:8000')})\""
+  },
+  "devDependencies": {
+    "acorn": "^8.12.0",
+    "playwright": "^1.49.0"
+  }
+}

@@ -1,0 +1,14 @@
+CACHE MANIFEST
+# Offline fallback for old iPads (iOS 9 - 11.2) without service worker.
+# Change the version line after every update so old iPads reload the app.
+# pinglu-v1.2.0
+
+CACHE:
+index.html
+manifest.webmanifest
+icon-180.png
+icon-192.png
+icon-512.png
+
+NETWORK:
+*

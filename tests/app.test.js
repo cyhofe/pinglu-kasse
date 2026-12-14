@@ -1,0 +1,193 @@
+// End-to-end tests for the PINGLU Kasse.
+// Run:  npm install  &&  npx playwright install chromium  &&  npm test
+"use strict";
+const path = require("path");
+const fs = require("fs");
+const { chromium } = require("playwright");
+const acorn = require("acorn");
+const startServer = require("./server");
+
+const APP = path.join(__dirname, "..");
+const PORT = 8790 + Math.floor(Math.random() * 100);
+const URL = "http://localhost:" + PORT + "/index.html";
+
+let passed = 0, failed = 0, promptAnswer = "";
+function ok(cond, msg) { if (cond) { passed++; console.log("  ✓ " + msg); } else { failed++; console.log("  ✗ " + msg); } }
+function eq(a, b, msg) { ok(a === b, msg + (a === b ? "" : "  (got " + JSON.stringify(a) + ", expected " + JSON.stringify(b) + ")")); }
+const num = (s) => parseFloat(String(s).replace("−", "-").replace(/[^0-9.\-]/g, ""));
+
+async function setup(page, name, twint, cups) {
+  await page.fill("#inKasse", name);
+  await page.fill("#inTwint", twint || "079 000 00 00");
+  if (cups) await page.fill("#inCups", String(cups));
+  await page.click("#setupOk");
+}
+const drink = (page, name) => page.click('.drink:has-text("' + name + '")');
+const total = async (page) => num(await page.textContent("#totalAmt"));
+
+(async () => {
+  // ---------- static checks ----------
+  console.log("Static checks");
+  const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("\n");
+  let es5 = true; try { acorn.parse(scripts, { ecmaVersion: 5 }); } catch (e) { es5 = false; console.log("    " + e.message); }
+  ok(es5, "app JavaScript is plain ES5 (runs on old iPads, iOS 9)");
+  const sw = fs.readFileSync(path.join(APP, "sw.js"), "utf8");
+  const ac = fs.readFileSync(path.join(APP, "app.appcache"), "utf8");
+  const v1 = (sw.match(/pinglu-v[\d.]+/) || [])[0], v2 = (ac.match(/pinglu-v[\d.]+/) || [])[0];
+  eq(v1, v2, "sw.js and app.appcache have the same version");
+  ["index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"].forEach((f) =>
+    ok(fs.existsSync(path.join(APP, f)) && sw.indexOf(f) >= 0, f + " exists and is cached for offline use"));
+
+  const server = await startServer(APP, PORT);
+  const browser = await chromium.launch();
+  const errors = [];
+
+  try {
+    // ---------- first start ----------
+    console.log("First start / setup");
+    let ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+    let page = await ctx.newPage();
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) => d.accept(d.type() === "prompt" ? promptAnswer : undefined));
+    await page.goto(URL);
+    ok(await page.isVisible("#mSetup"), "setup screen appears on first start");
+    await setup(page, "Kasse 1", "079 111 22 33", 100);
+    eq(await page.textContent("#kname"), "Kasse 1", "Kasse name is shown in the header");
+
+    // ---------- layout ----------
+    console.log("Layout");
+    const drinkCount = await page.locator(".drink").count();
+    ok(drinkCount >= 20, "all drinks are shown (" + drinkCount + ")");
+    const fits = await page.evaluate(() => { const d = document.getElementById("drinks"); return d.scrollHeight <= d.clientHeight + 2; });
+    ok(fits, "all drinks fit on one screen (landscape, no scrolling)");
+
+    // ---------- order + depot ----------
+    console.log("Order and depot");
+    await drink(page, "Bier"); await drink(page, "Bier");           // 2 x 5
+    await drink(page, "Gin Tonic");                                   // 10
+    eq(await total(page), 2 * 5 + 10 + 3 * 2, "2 Bier + Gin Tonic + 3 depot = 26");
+    ok((await page.textContent("#lines")).indexOf("Depot") >= 0, "depot line shown in the order list");
+    await page.click('#lines button[data-inc]'); // + on first line (Bier)
+    eq(await total(page), 3 * 5 + 10 + 4 * 2, "+ on the Bier line adds one Bier with depot");
+    await page.click('#lines button[data-dec]'); // − on first line
+    eq(await total(page), 26, "− on the Bier line removes it again");
+    await page.click("#depMinus");
+    eq(await total(page), 24, "− Depot subtracts 2.00");
+    ok(/1\s*×\s*♻️ Depot zurück/.test(await page.textContent("#lines")), "Depot zurück line shows number of returned cups");
+    await page.click("#depPlus");
+    eq(await total(page), 26, "+ Depot undoes the return");
+    await page.click("#depPlus");
+    eq(await total(page), 28, "+ Depot adds an extra cup");
+    await page.click("#depMinus");
+
+    // wine bottle has no depot
+    await page.click("#btnClear");
+    await drink(page, "Weisswein Flasche");
+    eq(await total(page), 40, "wine bottle costs 40.00 without depot");
+    await page.click("#btnClear");
+    eq(await total(page), 0, "✕ clears the order");
+
+    // ---------- cash payment ----------
+    console.log("Cash payment");
+    await drink(page, "Bier"); await drink(page, "Gin Tonic");      // 15 + 4 = 19
+    await page.click("#btnCash");
+    ok((await page.textContent("#cashOvw")).indexOf("Bier") >= 0, "cash screen shows the order");
+    await page.click('#cashNotes button[data-v="20"]');
+    ok(/Rückgeld\s*1\.00/.test(await page.textContent("#cashChange")), "20 received on 19.00 gives 1.00 change");
+    await page.click('#cashNotes button[data-v="0"]');
+    await page.click('#cashNotes button[data-v="10"]');
+    ok(/fehlen\s*9\.00/.test(await page.textContent("#cashChange")), "10 received shows 9.00 missing");
+    await page.click("#cashOk");
+    eq(await total(page), 0, "order is cleared after payment");
+
+    // ---------- twint ----------
+    console.log("TWINT payment");
+    await drink(page, "Prosecco");                                    // 5 + 2
+    await page.click("#btnTwint");
+    eq(await page.textContent("#twNumber"), "079 111 22 33", "TWINT number is shown");
+    eq(await page.textContent("#twMsg"), "PINGLU", "TWINT message PINGLU is shown");
+    await page.click("#twOk");
+    await page.click("#twOk", { timeout: 500 }).catch(() => {});      // double tap must not double-book
+
+    // ---------- depot only return ----------
+    console.log("Depot return without order");
+    await page.click("#depMinus"); await page.click("#depMinus");
+    eq(await total(page), -4, "returning 2 cups gives −4.00");
+    eq(await page.textContent("#btnCash"), "Auszahlen", "button says Auszahlen");
+    ok(await page.isDisabled("#btnTwint"), "TWINT disabled for payouts");
+    await page.click("#btnCash"); await page.click("#cashOk");
+
+    // ---------- report ----------
+    console.log("Abrechnung");
+    await page.click("#btnReport");
+    const rep = await page.innerText("#repBody");
+    ok(/Anzahl Verkäufe\s+3/.test(rep), "3 sales recorded (double tap ignored)");
+    ok(/Bar\s+15\.00/.test(rep), "cash total 15.00 (19 − 4)");
+    ok(/TWINT\s+7\.00/.test(rep), "TWINT total 7.00");
+    ok(/Total Einnahmen\s+22\.00/.test(rep), "total 22.00");
+    // cups: out = 2 (Bier, GT) + 1 (Prosecco) = 3, back = 2
+    ok(/Becher erhalten[^\n]*\s+100/.test(rep), "cups received at start: 100");
+    ok(/Becher ausgegeben[^\n]*\s+3/.test(rep), "cups handed out: 3");
+    ok(/Becher zurückgenommen[^\n]*\s+2/.test(rep), "cups taken back: 2");
+    ok(/Sollten an Lager sein[^\n]*\s+99/.test(rep), "cups that should be in stock: 99");
+    promptAnswer = "50";
+    await page.click("#btnCupsAdd");
+    ok(/Becher erhalten[^\n]*\s+150/.test(await page.innerText("#repBody")), "cup delivery +50 is added");
+
+    // storno
+    await page.click("#btnShowSales");
+    await page.click('#salesList button:has-text("Stornieren")'); // newest first = depot return
+    const rep2 = await page.innerText("#repBody");
+    ok(/Bar\s+19\.00/.test(rep2), "storno of the payout brings cash back to 19.00");
+
+    // ---------- export ----------
+    console.log("Export");
+    const csv = await page.evaluate(() => { document.getElementById("btnExport").click(); return document.getElementById("exportText").value; });
+    ok(csv.split("\n")[0].indexOf("Kasse;Bon;Datum") === 0, "CSV has a header row");
+    ok(csv.indexOf("Kasse 1;1;") >= 0 && csv.indexOf("Depot Becher") >= 0, "CSV contains sales and depot rows");
+    ok(csv.indexOf(";ja") >= 0, "CSV marks storno rows");
+
+    // ---------- persistence ----------
+    console.log("Persistence and offline");
+    await page.click('[data-close="mReport"]');
+    await drink(page, "Cola");
+    await page.reload();
+    eq(await total(page), 5, "open order survives a reload (sleep / app closed)");
+    await page.waitForTimeout(800);
+    ok(await page.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)), "service worker active");
+    await ctx.setOffline(true);
+    await page.reload();
+    eq(await page.textContent("#kname"), "Kasse 1", "app loads without internet");
+    await page.click("#btnReport");
+    ok(/Anzahl Verkäufe\s+2/.test(await page.innerText("#repBody")), "sales are still there offline");
+
+    // ---------- close Kasse ----------
+    console.log("Close Kasse");
+    await page.click("#btnReset");
+    ok(await page.isVisible("#mSetup"), "closing the Kasse opens setup for a new one");
+    await setup(page, "Kasse 2", "079 999 88 77");
+    await page.click("#btnReport");
+    ok(/Anzahl Verkäufe\s+0/.test(await page.innerText("#repBody")), "new Kasse starts at 0");
+    const archived = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf("pinglu_archiv_") === 0).length);
+    eq(archived, 1, "old Kasse is archived on the device");
+    await ctx.close();
+
+    // ---------- portrait / small ----------
+    console.log("iPad portrait");
+    ctx = await browser.newContext({ viewport: { width: 768, height: 1024 } });
+    page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(URL); await setup(page, "Kasse 3");
+    const fitsP = await page.evaluate(() => { const d = document.getElementById("drinks"); return d.scrollHeight <= d.clientHeight + 2; });
+    ok(fitsP, "all drinks fit on one screen (portrait)");
+    await ctx.close();
+
+    eq(errors.length, 0, "no JavaScript errors" + (errors.length ? ": " + errors.join(" | ") : ""));
+  } catch (e) {
+    failed++; console.log("  ✗ test crashed: " + e.message);
+  } finally {
+    await browser.close(); server.close();
+  }
+  console.log("\n" + passed + " passed, " + failed + " failed");
+  process.exit(failed ? 1 : 0);
+})();
