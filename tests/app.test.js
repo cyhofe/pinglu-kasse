@@ -60,6 +60,9 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     eq(await page.textContent("#drawerAmt"), "200.00", "drawer starts with the float 200.00");
     eq(await page.textContent("#kname"), "Kasse 1 · Anna", "Kasse name and person are shown in the header");
 
+    ok(await page.isVisible("#installBar"), "browser tab shows the 'add to home screen' hint");
+    await page.click("#btnInstallX");
+    ok(!(await page.isVisible("#installBar")), "hint can be closed");
     // ---------- layout ----------
     console.log("Layout");
     const drinkCount = await page.locator(".drink").count();

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 – 2026-12-14
+- Hint bar "Als App speichern" when opened in a normal browser tab (iPhone/iPad: steps via Teilen; Android: Installieren button). Hidden when opened from the home screen; can be closed.
+- Phone header shows "Kasse · Name" in full.
+
 ## 1.9.0 – 2026-12-14
 - Person name (who runs the Kasse) is required at setup, changeable in ⚙ for shift changes.
 - Shown in the header, Abrechnung and sales list; stored on every sale; CSV has a "Name" column on every row; file name PINGLU_<Kasse>_<Name>_<date>.csv.
