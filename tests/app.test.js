@@ -220,6 +220,16 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     ok(fitsP, "all drinks fit on one screen (portrait)");
     await ctx.close();
 
+    console.log("Smartphone");
+    ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(URL); await setup(page, "Handy 1");
+    await page.tap(".drink >> nth=0");
+    eq(await total(page), 7, "tapping a drink works on a phone");
+    const fitsM = await page.evaluate(() => { const d = document.getElementById("drinks"); return d.scrollHeight <= d.clientHeight + 2; });
+    ok(fitsM, "all drinks fit on a phone screen (iPhone size)");
+    await ctx.close();
+
     eq(errors.length, 0, "no JavaScript errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   } catch (e) {
     failed++; console.log("  ✗ test crashed: " + e.message);

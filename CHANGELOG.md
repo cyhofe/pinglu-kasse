@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.0 – 2026-12-14
+- Smartphone layout: compact header, smaller order list, drinks still all on one screen. Works on iPhone and Android.
+
 ## 1.4.0 – 2026-12-14
 - Cash drawer (💰 in the header): start money at setup, "Geld einlegen" / "Geld entnehmen" with note, live amount that should be in the till.
 - Warnings when the till has too much cash (take money to the bank) or too little (refill change). Limits set in ⚙ (default 1500 / 100).

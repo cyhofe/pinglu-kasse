@@ -3,7 +3,7 @@
 Offline cashier app for the **PINGLU** bar, an inflatable iglu bar at the **Zuger Chesslete** (Fasnacht Zug, Thursday 4 February 2027).
 Motto: *"Pingluine von Madagaskar – lächeln und trinken, Männer!"*
 
-The app runs in the browser of an iPad, tablet, phone or laptop. It is loaded once over Wi-Fi or a phone hotspot and then works **without internet** for the whole event.
+The app runs in the browser of an iPad, tablet, **smartphone** (iPhone or Android) or laptop. Each device is its own Kasse; at the end each one exports its CSV and sends it (e.g. by WhatsApp). It is loaded once over Wi-Fi or a phone hotspot and then works **without internet** for the whole event.
 
 ---
 
@@ -46,10 +46,14 @@ Off-the-shelf POS apps need accounts, internet or new devices. This app is one s
   - `app.appcache` is the older *AppCache* for iOS 9 to 11.2.
 - **Storage**: the browser's `localStorage` on each device (sales, open order, settings). Devices do not talk to each other.
 - **Home screen**: `manifest.webmanifest` and the icons make it look like a normal app when added to the home screen.
-- **Tests**: `tests/app.test.js` drives the real app in a headless Chromium browser with [Playwright](https://playwright.dev) and checks prices, depot, cash/TWINT, tips, report, export, saving, offline mode and closing a Kasse (68 checks). GitHub Actions runs them on every push.
+- **Tests**: `tests/app.test.js` drives the real app in a headless Chromium browser with [Playwright](https://playwright.dev) and checks prices, depot, cash/TWINT, tips, report, export, saving, offline mode and closing a Kasse (70 checks). GitHub Actions runs them on every push.
 - Built with Claude (Anthropic) in December 2026, from the bar's price list (`Preisliste Iglu`), the drink order and the team meeting notes.
 
-## Use it on an iPad
+## Test link
+
+https://cyhofe.github.io/pinglu-kasse/
+
+## Use it on an iPad or phone
 
 1. Connect the iPad to the internet once (e.g. phone hotspot).
 2. Open the app address in **Safari**.
