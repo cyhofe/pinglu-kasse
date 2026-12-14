@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 – 2026-12-14
+- Tips (Trinkgeld): on cash "Rest = Trinkgeld" books the change as tip, +1/+2 buttons; on TWINT +1/+2/+5 raises the amount to pay.
+- Abrechnung shows revenue without tips, tips cash / TWINT, cash that should be in the till and TWINT received. Tips are in the CSV.
+
 ## 1.2.0 – 2026-12-14
 - Cup balance (Becher-Bilanz) in the Abrechnung: cups received, handed out, taken back, still with guests, should be in stock.
 - Cups received can be entered at setup; deliveries can be added during the event.

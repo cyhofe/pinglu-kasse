@@ -98,6 +98,10 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     await page.click('#cashNotes button[data-v="0"]');
     await page.click('#cashNotes button[data-v="10"]');
     ok(/fehlen\s*9\.00/.test(await page.textContent("#cashChange")), "10 received shows 9.00 missing");
+    await page.click('#cashNotes button[data-v="0"]');
+    await page.click('#cashNotes button[data-v="20"]');
+    await page.click('#cashTip button[data-t="rest"]');
+    ok(/Rückgeld\s*0\.00/.test(await page.textContent("#cashChange")), "'Rest = Trinkgeld' books the 1.00 change as tip");
     await page.click("#cashOk");
     eq(await total(page), 0, "order is cleared after payment");
 
@@ -107,6 +111,8 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     await page.click("#btnTwint");
     eq(await page.textContent("#twNumber"), "079 111 22 33", "TWINT number is shown");
     eq(await page.textContent("#twMsg"), "PINGLU", "TWINT message PINGLU is shown");
+    await page.click('#twTip button[data-t="2"]');
+    ok(/9\.00/.test(await page.textContent("#twTotal")), "TWINT with +2 tip asks for 9.00");
     await page.click("#twOk");
     await page.click("#twOk", { timeout: 500 }).catch(() => {});      // double tap must not double-book
 
@@ -125,7 +131,10 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     ok(/Anzahl Verkäufe\s+3/.test(rep), "3 sales recorded (double tap ignored)");
     ok(/Bar\s+15\.00/.test(rep), "cash total 15.00 (19 − 4)");
     ok(/TWINT\s+7\.00/.test(rep), "TWINT total 7.00");
-    ok(/Total Einnahmen\s+22\.00/.test(rep), "total 22.00");
+    ok(/Total Einnahmen \(ohne Trinkgeld\)\s+22\.00/.test(rep), "total 22.00 without tips");
+    ok(/Trinkgeld Bar\s+1\.00/.test(rep), "cash tip 1.00");
+    ok(/Trinkgeld TWINT\s+2\.00/.test(rep), "TWINT tip 2.00");
+    ok(/Bar in der Kasse[^\n]*\s+16\.00/.test(rep), "cash in till 16.00 (15 + 1 tip)");
     // cups: out = 2 (Bier, GT) + 1 (Prosecco) = 3, back = 2
     ok(/Becher erhalten[^\n]*\s+100/.test(rep), "cups received at start: 100");
     ok(/Becher ausgegeben[^\n]*\s+3/.test(rep), "cups handed out: 3");
@@ -147,6 +156,7 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     ok(csv.split("\n")[0].indexOf("Kasse;Bon;Datum") === 0, "CSV has a header row");
     ok(csv.indexOf("Kasse 1;1;") >= 0 && csv.indexOf("Depot Becher") >= 0, "CSV contains sales and depot rows");
     ok(csv.indexOf(";ja") >= 0, "CSV marks storno rows");
+    ok(csv.indexOf("Trinkgeld") >= 0, "CSV contains tip rows");
 
     // ---------- persistence ----------
     console.log("Persistence and offline");

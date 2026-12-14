@@ -158,6 +158,9 @@ button[disabled] { opacity: .35; }
 .ovw { background: #f4f6f8; border-radius: 10px; padding: 6px 12px; margin: 6px 0; }
 .ovw .line { font-size: 17px; padding: 4px 0; }
 .ovw .line button { display: none; }
+.tiprow { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; background: #eef7ee; border-radius: 10px; padding: 6px 8px; margin: 6px 0; }
+.tiprow .tl { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; font-size: 19px; }
+.tiprow button { height: 48px; min-width: 56px; padding: 0 12px; font-size: 18px; background: #d5ead8; margin-left: 6px; }
 .change { font-size: 30px; text-align: center; margin: 12px 0; }
 .change b { font-size: 44px; }
 .okbtn { width: 100%; height: 70px; font-size: 26px; font-weight: bold; color: #fff; background: #2f8a4c; margin-top: 10px; }
@@ -227,6 +230,7 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
   <div style="text-align:center;color:#555;font-size:22px">Erhalten: <b id="cashGiven">0.00</b></div>
   <div class="notes" id="cashNotes"></div>
   <div class="change" id="cashChange"></div>
+  <div class="tiprow" id="cashTip"><span class="tl">Trinkgeld <b id="cashTipAmt">0.00</b></span><button data-t="rest">Rest = Trinkgeld</button><button data-t="1">+1</button><button data-t="2">+2</button><button data-t="0" style="background:#f3d6d6">0</button></div>
   <button class="okbtn" id="cashOk">Bezahlt ✓</button>
 </div></div>
 
@@ -239,6 +243,7 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
   <div style="text-align:center;font-size:24px;margin-top:10px">Mitteilung / Kommentar: <b id="twMsg" style="font-size:34px;background:#ffe36e;padding:2px 12px;border-radius:8px"></b></div>
   <div class="ovw" id="twOvw"></div>
   <div class="big" id="twTotal"></div>
+  <div class="tiprow" id="twTip"><span class="tl">Trinkgeld <b id="twTipAmt">0.00</b></span><button data-t="1">+1</button><button data-t="2">+2</button><button data-t="5">+5</button><button data-t="0" style="background:#f3d6d6">0</button></div>
   <div style="text-align:center;font-size:16px;color:#777">Zahlung auf dem Handy des Gastes prüfen, dann bestätigen.</div>
   <button class="okbtn" id="twOk" style="background:#111">TWINT erhalten ✓</button>
 </div></div>
@@ -293,7 +298,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var KEY_SALES = "pinglu_sales_v1";
   var KEY_CFG = "pinglu_cfg_v1";
   var KEY_CART = "pinglu_cart_v1";
-  var APP_VERSION = "1.2.0";
+  var APP_VERSION = "1.3.0";
 
   function $(id) { return document.getElementById(id); }
   function fmt(n) { var s = (Math.round(n * 100) / 100).toFixed(2); return s; }
@@ -315,7 +320,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   if (!cart || typeof cart.items !== "object" || typeof cart.ret !== "number") cart = { items: {}, ret: 0, extra: 0 };
   if (typeof cart.extra !== "number") cart.extra = 0;
   for (var ck in cart.items) if (cart.items.hasOwnProperty(ck) && !DRINKS[+ck]) delete cart.items[ck];
-  var cashGiven = 0, lastLines = "";
+  var cashGiven = 0, lastLines = "", tip = 0;
 
   function drinkById(i) { return DRINKS[i]; }
 
@@ -424,10 +429,12 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     var c = calc();
     $("cashTotal").innerHTML = (c.total < 0 ? "Auszahlen " : "CHF ") + fmt(Math.abs(c.total));
     $("cashGiven").innerHTML = fmt(cashGiven);
-    var ch = cashGiven - c.total;
+    var ch = Math.round((cashGiven - c.total - tip) * 100) / 100;
+    $("cashTipAmt").innerHTML = fmt(tip);
+    $("cashTip").style.display = c.total < 0 ? "none" : "";
     if (c.total < 0) $("cashChange").innerHTML = "Dem Gast <b>" + fmt(-c.total) + "</b> zurückgeben";
     else if (cashGiven === 0) $("cashChange").innerHTML = "Erhaltenen Betrag antippen (oder direkt bestätigen)";
-    else if (ch >= 0) $("cashChange").innerHTML = "Rückgeld <b>" + fmt(ch) + "</b>";
+    else if (ch >= 0) $("cashChange").innerHTML = "Rückgeld <b>" + fmt(ch) + "</b>" + (tip ? ' <span style="font-size:18px;color:#2f8a4c">(+ ' + fmt(tip) + ' Trinkgeld)</span>' : "");
     else $("cashChange").innerHTML = '<span style="color:#b23a3a">Es fehlen <b>' + fmt(-ch) + "</b></span>";
   }
   (function () {
@@ -437,16 +444,30 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   })();
   tap($("cashNotes"), function (e) {
     var v = e.target.getAttribute && e.target.getAttribute("data-v"); if (v === null) return;
-    if (v === "exact") cashGiven = Math.max(0, calc().total);
+    if (v === "exact") cashGiven = Math.max(0, calc().total + tip);
     else if (v === "0") cashGiven = 0; else cashGiven = Math.round((cashGiven + +v) * 100) / 100;
     renderCash();
   });
-  tap($("btnCash"), function () { busy = false; cashGiven = 0; $("cashOvw").innerHTML = lastLines; renderCash(); open("mCash"); });
-  tap($("btnTwint"), function () { busy = false;
+  tap($("cashTip"), function (e) {
+    var t = e.target.getAttribute && e.target.getAttribute("data-t"); if (t === null) return;
+    if (t === "rest") { var rest = Math.round((cashGiven - calc().total) * 100) / 100; tip = rest > 0 ? rest : tip; }
+    else if (t === "0") tip = 0; else tip += +t;
+    renderCash();
+  });
+  function renderTw() {
+    $("twTipAmt").innerHTML = fmt(tip);
+    $("twTotal").innerHTML = "CHF " + fmt(calc().total + tip) + (tip ? '<div style="font-size:18px;font-weight:normal;color:#2f8a4c">inkl. ' + fmt(tip) + ' Trinkgeld</div>' : "");
+  }
+  tap($("twTip"), function (e) {
+    var t = e.target.getAttribute && e.target.getAttribute("data-t"); if (t === null) return;
+    if (t === "0") tip = 0; else tip += +t; renderTw();
+  });
+  tap($("btnCash"), function () { busy = false; cashGiven = 0; tip = 0; $("cashOvw").innerHTML = lastLines; renderCash(); open("mCash"); });
+  tap($("btnTwint"), function () { busy = false; tip = 0;
     $("twNumber").innerHTML = esc(cfg && cfg.twint ? cfg.twint : "Nummer fehlt (⚙)");
     $("twName").innerHTML = esc(cfg && cfg.twName ? cfg.twName : "");
     $("twMsg").innerHTML = esc(cfg && cfg.twMsg ? cfg.twMsg : "PINGLU");
-    $("twTotal").innerHTML = "CHF " + fmt(calc().total);
+    renderTw();
     $("twOvw").innerHTML = lastLines;
     open("mTwint");
   });
@@ -462,7 +483,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     sales.push({
       nr: nr, ts: now.getTime(), kasse: cfg ? cfg.kasse : "", method: method,
       items: items, cupsOut: c.cups, cupsIn: cart.ret, depot: DEPOT,
-      drinks: c.drinks, depOut: c.depOut, depIn: c.depIn, total: c.total, given: method === "bar" ? cashGiven : null, void: false
+      drinks: c.drinks, depOut: c.depOut, depIn: c.depIn, total: c.total, tip: c.total < 0 ? 0 : tip, given: method === "bar" ? cashGiven : null, void: false
     });
     save(KEY_SALES, sales);
     cart = { items: {}, ret: 0, extra: 0 }; renderCart();
@@ -503,10 +524,10 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
 
   /* ---------- report ---------- */
   function renderReport() {
-    var s, i, j, n = 0, cash = 0, tw = 0, cupsOut = 0, cupsIn = 0, depOut = 0, depIn = 0, drinksSum = 0, per = {}, perOrder = [];
+    var s, i, j, n = 0, cash = 0, tw = 0, tipC = 0, tipT = 0, cupsOut = 0, cupsIn = 0, depOut = 0, depIn = 0, drinksSum = 0, per = {}, perOrder = [];
     for (i = 0; i < sales.length; i++) {
       s = sales[i]; if (s.void) continue; n++;
-      if (s.method === "twint") tw += s.total; else cash += s.total;
+      if (s.method === "twint") { tw += s.total; tipT += s.tip || 0; } else { cash += s.total; tipC += s.tip || 0; }
       cupsOut += s.cupsOut; cupsIn += s.cupsIn; depOut += s.depOut; depIn += s.depIn; drinksSum += s.drinks;
       for (j = 0; j < s.items.length; j++) {
         var it = s.items[j];
@@ -518,7 +539,12 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
       '<tr><td>Anzahl Verkäufe</td><td class="r">' + n + '</td></tr>' +
       '<tr><td>Bar</td><td class="r">' + fmt(cash) + '</td></tr>' +
       '<tr><td>TWINT</td><td class="r">' + fmt(tw) + '</td></tr>' +
-      '<tr class="tot"><td>Total Einnahmen</td><td class="r">' + fmt(cash + tw) + '</td></tr>' +
+      '<tr class="tot"><td>Total Einnahmen (ohne Trinkgeld)</td><td class="r">' + fmt(cash + tw) + '</td></tr>' +
+      '<tr><td>Trinkgeld Bar</td><td class="r">' + fmt(tipC) + '</td></tr>' +
+      '<tr><td>Trinkgeld TWINT</td><td class="r">' + fmt(tipT) + '</td></tr>' +
+      '<tr class="tot"><td>Trinkgeld total</td><td class="r">' + fmt(tipC + tipT) + '</td></tr>' +
+      '<tr class="tot"><td>Bar in der Kasse (Einnahmen + Trinkgeld, ohne Startgeld)</td><td class="r">' + fmt(cash + tipC) + '</td></tr>' +
+      '<tr class="tot"><td>TWINT erhalten (inkl. Trinkgeld)</td><td class="r">' + fmt(tw + tipT) + '</td></tr>' +
       '<tr><td>davon Getränke</td><td class="r">' + fmt(drinksSum) + '</td></tr>' +
       '<tr><td>davon Depot netto</td><td class="r">' + fmt(depOut - depIn) + '</td></tr>' +
       '</table>' + cupTable(cupsOut, cupsIn) + '<h3>Pro Getränk</h3><table class="rep">';
@@ -552,7 +578,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
       for (j = 0; j < s.items.length; j++) desc.push(s.items[j].qty + "× " + s.items[j].name);
       if (s.cupsIn) desc.push(s.cupsIn + " Depot zurück");
       h += '<div class="sale' + (s.void ? " void" : "") + '"><span class="t"><b>#' + s.nr + '</b> ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
-        ' · ' + (s.method === "twint" ? "TWINT" : "Bar") + ' · <b>' + fmt(s.total) + '</b><br>' + esc(desc.join(", ")) + '</span>' +
+        ' · ' + (s.method === "twint" ? "TWINT" : "Bar") + ' · <b>' + fmt(s.total) + '</b>' + (s.tip ? ' + ' + fmt(s.tip) + ' Trinkgeld' : '') + '<br>' + esc(desc.join(", ")) + '</span>' +
         '<button data-v="' + i + '">' + (s.void ? "Wiederherstellen" : "Stornieren") + '</button></div>';
     }
     $("salesList").innerHTML = h || '<p style="color:#999">Keine Verkäufe</p>';
@@ -577,6 +603,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
       var base = [s.kasse, s.nr, dt, tm, s.method === "twint" ? "TWINT" : "Bar"];
       var st = s.void ? "ja" : "";
       for (var j = 0; j < s.items.length; j++) rows.push(base.concat([s.items[j].name, s.items[j].qty, fmt(s.items[j].price), fmt(s.items[j].qty * s.items[j].price), st]));
+      if (s.tip) rows.push(base.concat(["Trinkgeld", 1, fmt(s.tip), fmt(s.tip), st]));
       if (s.cupsOut) rows.push(base.concat(["Depot Becher", s.cupsOut, fmt(s.depot), fmt(s.depOut), st]));
       if (s.cupsIn) rows.push(base.concat(["Depot zurück", -s.cupsIn, fmt(s.depot), fmt(-s.depIn), st]));
     }
