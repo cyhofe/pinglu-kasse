@@ -88,6 +88,9 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     await drink(page, "Weisswein Flasche");
     eq(await total(page), 40, "wine bottle costs 40.00 without depot");
     await page.click("#btnClear");
+    await drink(page, "Fröschli");
+    eq(await total(page), 9, "Fröschli 7.00 + depot");
+    await page.click("#btnClear");
     eq(await total(page), 0, "✕ clears the order");
 
     // ---------- cash payment ----------
@@ -111,7 +114,7 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     console.log("TWINT payment");
     await drink(page, "Prosecco");                                    // 5 + 2
     await page.click("#btnTwint");
-    eq(await page.textContent("#twNumber"), "079 111 22 33", "TWINT number is shown");
+    eq(await page.textContent("#twNumber"), "079 111 22 33", "TWINT number is shown as 079 xxx xx xx");
     eq(await page.textContent("#twMsg"), "PINGLU", "TWINT message PINGLU is shown");
     await page.click('#twTip button[data-t="2"]');
     ok(/9\.00/.test(await page.textContent("#twTotal")), "TWINT with +2 tip asks for 9.00");
@@ -223,7 +226,10 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     console.log("Smartphone");
     ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(URL); await setup(page, "Handy 1");
+    await page.goto(URL); await setup(page, "Handy 1", "+41791234567");
+    await page.tap(".drink >> nth=0"); await page.tap("#btnTwint");
+    eq(await page.textContent("#twNumber"), "079 123 45 67", "+41 number is shown as 079 123 45 67");
+    await page.tap('[data-close="mTwint"]'); await page.tap("#btnClear");
     await page.tap(".drink >> nth=0");
     eq(await total(page), 7, "tapping a drink works on a phone");
     const fitsM = await page.evaluate(() => { const d = document.getElementById("drinks"); return d.scrollHeight <= d.clientHeight + 2; });

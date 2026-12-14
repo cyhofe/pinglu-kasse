@@ -1,7 +1,7 @@
 CACHE MANIFEST
 # Offline fallback for old iPads (iOS 9 - 11.2) without service worker.
 # Change the version line after every update so old iPads reload the app.
-# pinglu-v1.5.0
+# pinglu-v1.6.0
 
 CACHE:
 index.html

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 – 2026-12-14
+- New drink: Fröschli (Grüene + Pfefferminztee, heiss), 7.– + Depot. Group "Kafi" renamed "Heiss".
+- More distinct colours per group.
+- TWINT: number always shown as 079 xxx xx xx; message (PINGLU) on its own line.
+- Cash screen: "Passend" as a wide button, tip buttons smaller ("Rest", +1, +2, 0), phone layout fixed.
+
 ## 1.5.0 – 2026-12-14
 - Smartphone layout: compact header, smaller order list, drinks still all on one screen. Works on iPhone and Android.
 

@@ -43,6 +43,7 @@ var DRINKS = [
   { icon: "☕", name: "Kafi Chrüter",         size: "2 dl",  price: 5,  cups: 1, group: "kafi" },
   { icon: "☕", name: "Kafi Zwätschge",       size: "2 dl",  price: 5,  cups: 1, group: "kafi" },
   { icon: "☕", name: "Kafi Träsch",          size: "2 dl",  price: 5,  cups: 1, group: "kafi" },
+  { icon: "🐸", name: "Fröschli",             size: "2 dl",  price: 7,  cups: 1, group: "kafi" },  /* Grüene + Pfefferminztee, heiss */
 
   { icon: "🍑", name: "Shot Aprikose",        size: "2 cl",  price: 5,  cups: 1, group: "shot" },
   { icon: "🌿", name: "Shot Jägermeister",    size: "2 cl",  price: 5,  cups: 1, group: "shot" },
@@ -57,12 +58,12 @@ var DRINKS = [
 ];
 
 var GROUPS = {
-  bier: { label: "Bier",        color: "#d89b16" },
-  wein: { label: "Wein",        color: "#8e3b6b" },
-  long: { label: "Longdrinks",  color: "#1f6fb2" },
-  kafi: { label: "Kafi",        color: "#6b4a2b" },
-  shot: { label: "Shots",       color: "#b23a3a" },
-  soft: { label: "Alkoholfrei", color: "#2f8a4c" }
+  bier: { label: "Bier",        color: "#d08a00" },
+  wein: { label: "Wein",        color: "#8e24aa" },
+  long: { label: "Longdrinks",  color: "#1565c0" },
+  kafi: { label: "Heiss",       color: "#6d4c41" },
+  shot: { label: "Shots",       color: "#d32f2f" },
+  soft: { label: "Alkoholfrei", color: "#00897b" }
 };
 /* ====================== Ende Preisliste ============================== */
 </script>
@@ -163,9 +164,14 @@ button[disabled] { opacity: .35; }
 .ovw { background: #f4f6f8; border-radius: 10px; padding: 6px 12px; margin: 6px 0; }
 .ovw .line { font-size: 17px; padding: 4px 0; }
 .ovw .line button { display: none; }
+.twmsgbox { text-align: center; font-size: 20px; margin-top: 10px; line-height: 1.3; }
+.twmsgbox b { display: inline-block; font-size: 34px; background: #ffe36e; padding: 2px 16px; border-radius: 8px; margin-top: 4px; word-break: break-all; }
+.notes button.wide { width: 98%; width: calc(100% - 8px); background: #d7e6f5; }
 .tiprow { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; background: #eef7ee; border-radius: 10px; padding: 6px 8px; margin: 6px 0; }
 .tiprow .tl { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; font-size: 19px; }
-.tiprow button { height: 48px; min-width: 56px; padding: 0 12px; font-size: 18px; background: #d5ead8; margin-left: 6px; }
+.tiprow button { height: 46px; min-width: 52px; padding: 0 10px; font-size: 18px; background: #d5ead8; margin-left: 6px; }
+.tiprow .tl { line-height: 1.2; }
+.tiprow button.t0 { background: #f3d6d6; }
 .change { font-size: 30px; text-align: center; margin: 12px 0; }
 .change b { font-size: 44px; }
 .okbtn { width: 100%; height: 70px; font-size: 26px; font-weight: bold; color: #fff; background: #2f8a4c; margin-top: 10px; }
@@ -218,7 +224,18 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
   .drink .n { top: -4px; right: -4px; min-width: 22px; height: 22px; line-height: 22px; font-size: 13px; }
   .box { margin: 8px; padding: 14px; }
   .big { font-size: 40px; }
-  .twnr { font-size: 34px; padding: 12px 4px; }
+  .twnr { font-size: 30px; padding: 10px 4px; letter-spacing: 1px; white-space: nowrap; }
+  .twmsgbox { font-size: 16px; }
+  .twmsgbox b { font-size: 26px; }
+  .notes button { height: 50px; font-size: 18px; }
+  .change { font-size: 22px; margin: 8px 0; }
+  .change b { font-size: 32px; }
+  .tiprow { padding: 4px 6px; }
+  .tiprow .tl { font-size: 14px; }
+  .tiprow button { height: 40px; min-width: 0; padding: 0 9px; font-size: 16px; margin-left: 4px; }
+  .okbtn { height: 58px; font-size: 22px; }
+  .ovw .line { font-size: 14px; }
+  .box h2 { font-size: 20px; padding-right: 50px; }
 }
 </style>
 </head>
@@ -259,7 +276,7 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
   <div style="text-align:center;color:#555;font-size:22px">Erhalten: <b id="cashGiven">0.00</b></div>
   <div class="notes" id="cashNotes"></div>
   <div class="change" id="cashChange"></div>
-  <div class="tiprow" id="cashTip"><span class="tl">Trinkgeld <b id="cashTipAmt">0.00</b></span><button data-t="rest">Rest = Trinkgeld</button><button data-t="1">+1</button><button data-t="2">+2</button><button data-t="0" style="background:#f3d6d6">0</button></div>
+  <div class="tiprow" id="cashTip"><span class="tl">Trinkgeld<br><b id="cashTipAmt">0.00</b></span><button data-t="rest">Rest</button><button data-t="1">+1</button><button data-t="2">+2</button><button data-t="0" class="t0">0</button></div>
   <button class="okbtn" id="cashOk">Bezahlt ✓</button>
 </div></div>
 
@@ -269,10 +286,10 @@ textarea { width: 100%; height: 200px; font-size: 12px; -webkit-user-select: tex
   <h2>TWINT an diese Nummer</h2>
   <div class="twnr" id="twNumber"></div>
   <div style="text-align:center;font-size:18px;color:#555" id="twName"></div>
-  <div style="text-align:center;font-size:24px;margin-top:10px">Mitteilung / Kommentar: <b id="twMsg" style="font-size:34px;background:#ffe36e;padding:2px 12px;border-radius:8px"></b></div>
+  <div class="twmsgbox">Mitteilung / Kommentar eingeben:<br><b id="twMsg"></b></div>
   <div class="ovw" id="twOvw"></div>
   <div class="big" id="twTotal"></div>
-  <div class="tiprow" id="twTip"><span class="tl">Trinkgeld <b id="twTipAmt">0.00</b></span><button data-t="1">+1</button><button data-t="2">+2</button><button data-t="5">+5</button><button data-t="0" style="background:#f3d6d6">0</button></div>
+  <div class="tiprow" id="twTip"><span class="tl">Trinkgeld<br><b id="twTipAmt">0.00</b></span><button data-t="1">+1</button><button data-t="2">+2</button><button data-t="5">+5</button><button data-t="0" class="t0">0</button></div>
   <div style="text-align:center;font-size:16px;color:#777">Zahlung auf dem Handy des Gastes prüfen, dann bestätigen.</div>
   <button class="okbtn" id="twOk" style="background:#111">TWINT erhalten ✓</button>
 </div></div>
@@ -346,9 +363,16 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var KEY_CFG = "pinglu_cfg_v1";
   var KEY_CART = "pinglu_cart_v1";
   var KEY_MOVES = "pinglu_moves_v1";
-  var APP_VERSION = "1.5.0";
+  var APP_VERSION = "1.6.0";
 
   function $(id) { return document.getElementById(id); }
+  /* 0791234567 / +41791234567 -> 079 123 45 67 */
+  function fmtPhone(t) {
+    var d = String(t).replace(/[^0-9+]/g, "");
+    if (d.indexOf("+41") === 0) d = "0" + d.slice(3); else if (d.indexOf("0041") === 0) d = "0" + d.slice(4);
+    if (/^0\d{9}$/.test(d)) return d.slice(0, 3) + " " + d.slice(3, 6) + " " + d.slice(6, 8) + " " + d.slice(8);
+    return String(t);
+  }
   function fmt(n) { var s = (Math.round(n * 100) / 100).toFixed(2); return s; }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -485,12 +509,12 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
     $("cashTip").style.display = c.total < 0 ? "none" : "";
     if (c.total < 0) $("cashChange").innerHTML = "Dem Gast <b>" + fmt(-c.total) + "</b> zurückgeben";
     else if (cashGiven === 0) $("cashChange").innerHTML = "Erhaltenen Betrag antippen (oder direkt bestätigen)";
-    else if (ch >= 0) $("cashChange").innerHTML = "Rückgeld <b>" + fmt(ch) + "</b>" + (tip ? ' <span style="font-size:18px;color:#2f8a4c">(+ ' + fmt(tip) + ' Trinkgeld)</span>' : "");
+    else if (ch >= 0) $("cashChange").innerHTML = "Rückgeld <b>" + fmt(ch) + "</b>" + (tip ? '<br><span style="font-size:16px;color:#2f8a4c">+ ' + fmt(tip) + ' Trinkgeld bleibt in der Kasse</span>' : "");
     else $("cashChange").innerHTML = '<span style="color:#b23a3a">Es fehlen <b>' + fmt(-ch) + "</b></span>";
   }
   (function () {
     var h = ""; for (var i = 0; i < NOTES.length; i++) h += '<button data-v="' + NOTES[i] + '">' + NOTES[i] + '</button>';
-    h += '<button data-v="exact">Passend</button><button data-v="0" style="background:#f3d6d6">Neu</button>';
+    h = '<button data-v="exact" class="wide">Passend (genau ' + "Betrag)</button>" + h + '<button data-v="0" style="background:#f3d6d6">Neu</button>';
     $("cashNotes").innerHTML = h;
   })();
   tap($("cashNotes"), function (e) {
@@ -515,7 +539,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   });
   tap($("btnCash"), function () { busy = false; cashGiven = 0; tip = 0; $("cashOvw").innerHTML = lastLines; renderCash(); open("mCash"); });
   tap($("btnTwint"), function () { busy = false; tip = 0;
-    $("twNumber").innerHTML = esc(cfg && cfg.twint ? cfg.twint : "Nummer fehlt (⚙)");
+    $("twNumber").innerHTML = esc(cfg && cfg.twint ? fmtPhone(cfg.twint) : "Nummer fehlt (⚙)");
     $("twName").innerHTML = esc(cfg && cfg.twName ? cfg.twName : "");
     $("twMsg").innerHTML = esc(cfg && cfg.twMsg ? cfg.twMsg : "PINGLU");
     renderTw();

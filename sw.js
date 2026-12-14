@@ -1,6 +1,6 @@
 /* Service worker: makes the app work offline.
    Bump VERSION after changing any file so iPads pick up the update. */
-var VERSION = "pinglu-v1.5.0";
+var VERSION = "pinglu-v1.6.0";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {
