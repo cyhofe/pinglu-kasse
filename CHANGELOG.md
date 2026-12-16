@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0 – 2026-12-16
+- Fröschli now 5.–.
+- Shorter drink names, same as the printed Getränkekarte (Wiisswii, Fläsche Wii, Chrüter, Aprikose, …).
+- Names shrink automatically until they fit their button; on small phone buttons the icon moves next to the name.
+- Flyer look: Fredoka font (embedded, works offline), night-blue header with orange line, "PIN" in yellow, outlined buttons, prices in light yellow.
+
 ## 1.11.0 – 2026-12-14
 - Order list has a fixed size on phones: drink buttons never shrink while ordering.
 - Order list in tap order; after each tap it scrolls to the newest drink and highlights the changed line.

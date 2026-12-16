@@ -91,11 +91,11 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
 
     // wine bottle has no depot
     await page.click("#btnClear");
-    await drink(page, "Weisswein Flasche");
+    await drink(page, "Fläsche Wii");
     eq(await total(page), 40, "wine bottle costs 40.00 without depot");
     await page.click("#btnClear");
     await drink(page, "Fröschli");
-    eq(await total(page), 9, "Fröschli 7.00 + depot");
+    eq(await total(page), 7, "Fröschli 5.00 + depot");
     await page.click("#btnClear");
     eq(await total(page), 0, "✕ clears the order");
 
@@ -231,6 +231,8 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     ctx = await browser.newContext({ viewport: { width: 768, height: 1024 } });
     page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(URL); await setup(page, "Kasse 3");
+    const over = await page.evaluate(() => [].slice.call(document.querySelectorAll(".drink")).filter((b) => { const n = b.querySelector(".nm"); return n.scrollWidth > n.clientWidth + 1; }).length);
+    eq(over, 0, "no drink name is wider than its button (portrait)");
     const fitsP = await page.evaluate(() => { const d = document.getElementById("drinks"); return d.scrollHeight <= d.clientHeight + 2; });
     ok(fitsP, "all drinks fit on one screen (portrait)");
     await ctx.close();
@@ -283,6 +285,8 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     await page.tap('[data-close="mTwint"]'); await page.tap("#btnClear");
     await page.tap(".drink >> nth=0");
     eq(await total(page), 7, "tapping a drink works on a phone");
+    const overM = await page.evaluate(() => [].slice.call(document.querySelectorAll(".drink")).filter((b) => { const n = b.querySelector(".nm"); return n.scrollWidth > n.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2; }).length);
+    eq(overM, 0, "no drink name or price overflows its button (phone)");
     const fitsM = await page.evaluate(() => { const d = document.getElementById("drinks"); return d.scrollHeight <= d.clientHeight + 2; });
     ok(fitsM, "all drinks fit on a phone screen (iPhone size)");
     await page.tap("#btnClear");
