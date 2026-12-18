@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.12.2 – 2026-12-18
+- Shots order as on the card: Aprikose, Nussliquör, Flying Hirsch, Jägermeister, Diverse Shots (Flying Hirsch now red like the shots).
+
 ## 1.12.1 – 2026-12-18
 - Jägermeister moved right after Flying Hirsch (keeps its red shot colour). Buttons now follow the drink table order exactly.
 
