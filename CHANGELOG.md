@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.12.1 – 2026-12-18
+- Jägermeister moved right after Flying Hirsch (keeps its red shot colour). Buttons now follow the drink table order exactly.
+
 ## 1.12.0 – 2026-12-16
 - Fröschli now 5.–.
 - Shorter drink names, same as the printed Getränkekarte (Wiisswii, Fläsche Wii, Chrüter, Aprikose, …).

@@ -39,6 +39,7 @@ var DRINKS = [
   { icon: "🍹", name: "Vodka Mate",           size: "",      price: 10, cups: 1, group: "long" },
   { icon: "💚", name: "Grüene Mineral",   size: "",      price: 10, cups: 1, group: "long" },
   { icon: "🔥", name: "Flying Hirsch",        size: "",      price: 7,  cups: 1, group: "long" },
+  { icon: "🌿", name: "Jägermeister",    size: "2 cl",  price: 5,  cups: 1, group: "shot" },
 
   { icon: "☕", name: "Chrüter",         size: "2 dl",  price: 5,  cups: 1, group: "kafi" },
   { icon: "☕", name: "Zwätschge",       size: "2 dl",  price: 5,  cups: 1, group: "kafi" },
@@ -46,7 +47,6 @@ var DRINKS = [
   { icon: "🐸", name: "Fröschli",             size: "2 dl",  price: 5,  cups: 1, group: "kafi" },  /* Grüene + Pfefferminztee, heiss */
 
   { icon: "🍑", name: "Aprikose",        size: "2 cl",  price: 5,  cups: 1, group: "shot" },
-  { icon: "🌿", name: "Jägermeister",    size: "2 cl",  price: 5,  cups: 1, group: "shot" },
   { icon: "🌰", name: "Nussliquör",     size: "2 cl",  price: 5,  cups: 1, group: "shot" },
   { icon: "🎯", name: "Diverse Shots",          size: "2 cl",  price: 5,  cups: 1, group: "shot" },
 
@@ -395,7 +395,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var KEY_CFG = "pinglu_cfg_v1";
   var KEY_CART = "pinglu_cart_v1";
   var KEY_MOVES = "pinglu_moves_v1";
-  var APP_VERSION = "1.12.0";
+  var APP_VERSION = "1.12.1";
 
   function $(id) { return document.getElementById(id); }
   /* 0791234567 / +41791234567 -> 079 123 45 67 */
@@ -445,16 +445,13 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
 
   /* ---------- render drinks ---------- */
   function renderDrinks() {
-    var html = "", g, i, d, order = [];
-    for (g in GROUPS) if (GROUPS.hasOwnProperty(g)) order.push(g);
-    for (var gi = 0; gi < order.length; gi++) {
-      g = order[gi];
-      for (i = 0; i < DRINKS.length; i++) {
-        d = DRINKS[i]; if (d.group !== g) continue;
-        html += '<button class="drink" data-i="' + i + '" style="background:' + GROUPS[g].color + '">' +
-          '<span class="ic">' + esc(d.icon || "") + '</span><span class="nm">' + esc(d.name) + '</span><span class="p">' + fmt(d.price) + '</span>' +
-          '<span class="n" id="n' + i + '" style="display:none"></span></button>';
-      }
+    /* buttons appear exactly in DRINKS table order; group only sets the colour */
+    var html = "", i, d;
+    for (i = 0; i < DRINKS.length; i++) {
+      d = DRINKS[i];
+      html += '<button class="drink" data-i="' + i + '" style="background:' + GROUPS[d.group].color + '">' +
+        '<span class="ic">' + esc(d.icon || "") + '</span><span class="nm">' + esc(d.name) + '</span><span class="p">' + fmt(d.price) + '</span>' +
+        '<span class="n" id="n' + i + '" style="display:none"></span></button>';
     }
     $("drinks").innerHTML = html;
     layoutDrinks();
