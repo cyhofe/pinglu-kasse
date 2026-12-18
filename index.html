@@ -399,7 +399,7 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var KEY_CFG = "pinglu_cfg_v1";
   var KEY_CART = "pinglu_cart_v1";
   var KEY_MOVES = "pinglu_moves_v1";
-  var APP_VERSION = "1.13.0";
+  var APP_VERSION = "1.13.1";
 
   function $(id) { return document.getElementById(id); }
   /* 0791234567 / +41791234567 -> 079 123 45 67 */
@@ -952,12 +952,15 @@ window.onerror = function (m) { try { var t = document.getElementById("toast"); 
   var installEvt = null;
   function isStandalone() {
     try { if (window.navigator.standalone) return true; if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
-      if (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches) return true; } catch (e) {}
+      /* installed app opened full screen; a browser tab in full screen (first tap) is NOT installed */
+      if (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches && !document.fullscreenElement && !document.webkitFullscreenElement) return true; } catch (e) {}
     return false;
   }
   /* phones/tablets in a normal browser tab: go full screen at the first tap (Android, iPad; iPhone only via home screen) */
   var fsTried = false;
-  function goFull() {
+  function goFull(ev) {
+    /* not on the install bar: its button needs the tap for the install dialog */
+    for (var t = ev && ev.target; t; t = t.parentNode) if (t.id === "installBar") return;
     if (fsTried || isStandalone()) return;
     if (!("ontouchstart" in window) && !(navigator.maxTouchPoints > 0)) return;
     fsTried = true;

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.13.1 – 2026-12-18
+- "Als App installieren" prompt shows again on first opening in the browser, also after switching to full screen. The install button no longer triggers full screen.
+
 ## 1.13.0 – 2026-12-18
 - Drink buttons: icon on top, name below, no price (price shows in the order list). Same icon and name size on all buttons; long words break with a hyphen (Jäger-meister).
 - Column count chosen so the names are as big as possible; smaller bottom part on short phones (iPhone SE, small Android).

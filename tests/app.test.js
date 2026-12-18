@@ -61,6 +61,12 @@ const total = async (page) => num(await page.textContent("#totalAmt"));
     eq(await page.textContent("#kname"), "Kasse 1 · Anna", "Kasse name and person are shown in the header");
 
     ok(await page.isVisible("#installBar"), "browser tab shows the 'add to home screen' hint");
+    await page.evaluate(() => { const e = new Event("beforeinstallprompt"); e.prompt = function () { window.__prompted = 1; }; window.dispatchEvent(e); });
+    ok(await page.isVisible("#btnInstall"), "install button appears when the browser offers installing");
+    await page.click("#btnInstall");
+    eq(await page.evaluate(() => window.__prompted), 1, "install button opens the browser's install dialog");
+    await page.evaluate(() => { try { localStorage.removeItem("pinglu_hide_install"); } catch (e) {} });
+    await page.evaluate(() => { document.getElementById("installBar").style.display = "block"; });
     await page.click("#btnInstallX");
     ok(!(await page.isVisible("#installBar")), "hint can be closed");
     // ---------- layout ----------
