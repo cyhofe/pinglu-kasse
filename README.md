@@ -23,7 +23,7 @@ Off-the-shelf POS apps need accounts, internet or new devices. This app is one s
 
 | Feature | How it works |
 |---|---|
-| Drinks | All drinks on one screen as big buttons with icon, name and price. Colour = group (Bier, Wein, Longdrinks, Kafi, Shots, Alkoholfrei). |
+| Drinks | All drinks on one screen as buttons with the icon on top and the name below, all the same size. No price on the button: it shows in the order list after tapping. Colour = group (Bier, Wein, Longdrinks, Kafi, Shots, Alkoholfrei), same colours next to each other. On phones and tablets the app switches to full screen at the first tap (iPhone: only when opened from the home screen). |
 | Order list | Always visible on the right. Each line has − / + and its amount. |
 | Depot | Each drink automatically adds Fr. 2.– per cup, shown as one line "N × Depot". Wine bottles have no depot. |
 | + Depot / − Depot | Separate buttons. − Depot is for returned cups ("M × Depot zurück"), also without an order: the app then shows the amount to pay out. |
@@ -49,7 +49,7 @@ Off-the-shelf POS apps need accounts, internet or new devices. This app is one s
   - `app.appcache` is the older *AppCache* for iOS 9 to 11.2.
 - **Storage**: the browser's `localStorage` on each device (sales, open order, settings). Devices do not talk to each other.
 - **Home screen**: `manifest.webmanifest` and the icons make it look like a normal app when added to the home screen.
-- **Tests**: `tests/app.test.js` drives the real app in a headless Chromium browser with [Playwright](https://playwright.dev) and checks prices, depot, cash/TWINT, tips, report, export, saving, offline mode and closing a Kasse (94 checks). GitHub Actions runs them on every push.
+- **Tests**: `tests/app.test.js` drives the real app in a headless Chromium browser with [Playwright](https://playwright.dev) and checks prices, depot, cash/TWINT, tips, report, export, saving, offline mode and closing a Kasse (98 checks). GitHub Actions runs them on every push.
 - Built with Claude (Anthropic) in December 2026, from the bar's price list (`Preisliste Iglu`), the drink order and the team meeting notes.
 
 ## Test link

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0 – 2026-12-18
+- Drink buttons: icon on top, name below, no price (price shows in the order list). Same icon and name size on all buttons; long words break with a hyphen (Jäger-meister).
+- Column count chosen so the names are as big as possible; smaller bottom part on short phones (iPhone SE, small Android).
+- Full screen on phones/tablets at the first tap (Android, iPad); installed app opens full screen.
+
 ## 1.12.2 – 2026-12-18
 - Shots order as on the card: Aprikose, Nussliquör, Flying Hirsch, Jägermeister, Diverse Shots (Flying Hirsch now red like the shots).
 
